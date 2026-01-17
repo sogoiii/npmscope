@@ -9,6 +9,7 @@ use tracing::debug;
 const NPM_API_BASE: &str = "https://api.npmjs.org";
 const MAX_CHUNK_DAYS: i64 = 500; // Under npm's 549-day silent truncation limit
 
+#[derive(Clone)]
 pub struct NpmClient {
     client: Client,
     base_url: String,
@@ -23,6 +24,14 @@ impl NpmClient {
             .build()
             .expect("Failed to create HTTP client");
 
+        Self {
+            client,
+            base_url: NPM_API_BASE.to_string(),
+            show_progress: true,
+        }
+    }
+
+    pub fn with_client(client: Client) -> Self {
         Self {
             client,
             base_url: NPM_API_BASE.to_string(),
@@ -113,7 +122,7 @@ impl NpmClient {
             None
         };
 
-        let mut all_daily_downloads = Vec::new();
+        let mut all_daily_downloads = Vec::with_capacity(chunks.len() * 365);
         let mut total = 0u64;
 
         for chunk in chunks {
@@ -171,7 +180,7 @@ fn chunk_date_range(start: NaiveDate, end: NaiveDate) -> Vec<DateRange> {
         return vec![DateRange { start, end }];
     }
 
-    let mut chunks = Vec::new();
+    let mut chunks = Vec::with_capacity(((total_days / MAX_CHUNK_DAYS) + 1) as usize);
     let mut current = start;
 
     while current < end {

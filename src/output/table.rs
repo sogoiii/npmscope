@@ -1,4 +1,5 @@
 use crate::models::DownloadStats;
+use super::format_number;
 use comfy_table::{modifiers::UTF8_ROUND_CORNERS, presets::UTF8_FULL, Cell, Table};
 
 pub fn format_table(stats: &DownloadStats) -> String {
@@ -60,17 +61,6 @@ pub fn format_table_comparison(all_stats: &[DownloadStats]) -> String {
     table.to_string()
 }
 
-fn format_number(n: u64) -> String {
-    n.to_string()
-        .as_bytes()
-        .rchunks(3)
-        .rev()
-        .map(std::str::from_utf8)
-        .collect::<Result<Vec<&str>, _>>()
-        .expect("u64 string conversion produced invalid UTF-8 - this should never happen")
-        .join(",")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,14 +87,6 @@ mod tests {
             ],
             fetched_at: Utc::now(),
         }
-    }
-
-    #[test]
-    fn test_format_number() {
-        assert_eq!(format_number(1000), "1,000");
-        assert_eq!(format_number(1000000), "1,000,000");
-        assert_eq!(format_number(14000000), "14,000,000");
-        assert_eq!(format_number(999), "999");
     }
 
     #[test]
