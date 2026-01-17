@@ -118,3 +118,26 @@ pub enum OutputFormat {
     Json,
     Csv,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_period_to_date_range_last_week() {
+        let range = Period::LastWeek.to_date_range();
+        assert_eq!(range.days(), 7);
+    }
+
+    #[test]
+    fn test_period_to_date_range_last_month() {
+        let range = Period::LastMonth.to_date_range();
+        assert_eq!(range.days(), 30);
+    }
+
+    #[test]
+    fn test_period_to_date_range_last_year() {
+        let range = Period::LastYear.to_date_range();
+        assert_eq!(range.days(), 365);
+    }
+}

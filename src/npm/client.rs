@@ -398,4 +398,285 @@ mod tests {
         assert_eq!(stats.total_downloads, 4000); // Only valid dates counted
         assert_eq!(stats.daily_downloads.len(), 2); // Invalid date filtered out
     }
+
+    #[test]
+    fn test_npm_client_default() {
+        let client = NpmClient::default();
+        assert_eq!(client.base_url, NPM_API_BASE);
+        assert!(client.show_progress);
+    }
+
+    #[test]
+    fn test_npm_client_with_base_url() {
+        let client = NpmClient::new().with_base_url("https://test.example.com".to_string());
+        assert_eq!(client.base_url, "https://test.example.com");
+    }
+
+    #[test]
+    fn test_npm_client_with_progress_disabled() {
+        let client = NpmClient::new().with_progress(false);
+        assert!(!client.show_progress);
+    }
+
+    #[test]
+    fn test_npm_client_builder_chain() {
+        let client = NpmClient::new()
+            .with_base_url("https://custom.api".to_string())
+            .with_progress(false);
+        assert_eq!(client.base_url, "https://custom.api");
+        assert!(!client.show_progress);
+    }
+}
+
+#[cfg(test)]
+mod http_tests {
+    use super::*;
+    use wiremock::matchers::{method, path_regex};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    #[tokio::test]
+    async fn test_get_downloads_single_success() {
+        let mock_server = MockServer::start().await;
+
+        let response_body = serde_json::json!({
+            "package": "react",
+            "downloads": [
+                {"downloads": 1000, "day": "2024-01-01"},
+                {"downloads": 2000, "day": "2024-01-02"}
+            ],
+            "start": "2024-01-01",
+            "end": "2024-01-02"
+        });
+
+        Mock::given(method("GET"))
+            .and(path_regex(r"/downloads/range/.*/react"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(&response_body))
+            .mount(&mock_server)
+            .await;
+
+        let client = NpmClient::new()
+            .with_base_url(mock_server.uri())
+            .with_progress(false);
+
+        let range = DateRange {
+            start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+            end: NaiveDate::from_ymd_opt(2024, 1, 2).unwrap(),
+        };
+
+        let stats = client.get_downloads("react", range).await.unwrap();
+
+        assert_eq!(stats.package, "react");
+        assert_eq!(stats.total_downloads, 3000);
+        assert_eq!(stats.daily_downloads.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn test_get_downloads_package_not_found() {
+        let mock_server = MockServer::start().await;
+
+        Mock::given(method("GET"))
+            .and(path_regex(r"/downloads/range/.*/nonexistent-pkg"))
+            .respond_with(ResponseTemplate::new(404))
+            .mount(&mock_server)
+            .await;
+
+        let client = NpmClient::new()
+            .with_base_url(mock_server.uri())
+            .with_progress(false);
+
+        let range = DateRange {
+            start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+            end: NaiveDate::from_ymd_opt(2024, 1, 2).unwrap(),
+        };
+
+        let result = client.get_downloads("nonexistent-pkg", range).await;
+
+        assert!(matches!(
+            result,
+            Err(NpmStatsError::PackageNotFound(pkg)) if pkg == "nonexistent-pkg"
+        ));
+    }
+
+    #[tokio::test]
+    async fn test_get_downloads_rate_limited() {
+        let mock_server = MockServer::start().await;
+
+        Mock::given(method("GET"))
+            .and(path_regex(r"/downloads/range/.*/rate-limited-pkg"))
+            .respond_with(
+                ResponseTemplate::new(429)
+                    .insert_header("retry-after", "120"),
+            )
+            .mount(&mock_server)
+            .await;
+
+        let client = NpmClient::new()
+            .with_base_url(mock_server.uri())
+            .with_progress(false);
+
+        let range = DateRange {
+            start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+            end: NaiveDate::from_ymd_opt(2024, 1, 2).unwrap(),
+        };
+
+        let result = client.get_downloads("rate-limited-pkg", range).await;
+
+        assert!(matches!(result, Err(NpmStatsError::RateLimited(120))));
+    }
+
+    #[tokio::test]
+    async fn test_get_downloads_rate_limited_no_retry_header() {
+        let mock_server = MockServer::start().await;
+
+        Mock::given(method("GET"))
+            .and(path_regex(r"/downloads/range/.*/rate-limited-pkg"))
+            .respond_with(ResponseTemplate::new(429))
+            .mount(&mock_server)
+            .await;
+
+        let client = NpmClient::new()
+            .with_base_url(mock_server.uri())
+            .with_progress(false);
+
+        let range = DateRange {
+            start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+            end: NaiveDate::from_ymd_opt(2024, 1, 2).unwrap(),
+        };
+
+        let result = client.get_downloads("rate-limited-pkg", range).await;
+
+        // Default retry-after should be 60
+        assert!(matches!(result, Err(NpmStatsError::RateLimited(60))));
+    }
+
+    #[tokio::test]
+    async fn test_get_downloads_scoped_package() {
+        let mock_server = MockServer::start().await;
+
+        let response_body = serde_json::json!({
+            "package": "@types/node",
+            "downloads": [
+                {"downloads": 5000, "day": "2024-01-01"}
+            ],
+            "start": "2024-01-01",
+            "end": "2024-01-01"
+        });
+
+        // Note: scoped packages have / encoded as %2F
+        Mock::given(method("GET"))
+            .and(path_regex(r"/downloads/range/.*/@types%2Fnode"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(&response_body))
+            .mount(&mock_server)
+            .await;
+
+        let client = NpmClient::new()
+            .with_base_url(mock_server.uri())
+            .with_progress(false);
+
+        let range = DateRange {
+            start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+            end: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+        };
+
+        let stats = client.get_downloads("@types/node", range).await.unwrap();
+
+        assert_eq!(stats.package, "@types/node");
+        assert_eq!(stats.total_downloads, 5000);
+    }
+
+    #[tokio::test]
+    async fn test_get_downloads_chunked() {
+        let mock_server = MockServer::start().await;
+
+        // For 730 days (2 years), we'll get 2 chunks of 500 days each
+        // Chunk 1: 2022-01-01 to 2023-05-16 (500 days)
+        // Chunk 2: 2023-05-17 to 2024-01-01 (230 days)
+        let response_body = serde_json::json!({
+            "package": "react",
+            "downloads": [
+                {"downloads": 1000, "day": "2022-01-01"}
+            ],
+            "start": "2022-01-01",
+            "end": "2024-01-01"
+        });
+
+        // Use wildcard matching for any date range pattern
+        Mock::given(method("GET"))
+            .and(path_regex(r"/downloads/range/.*/react"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(&response_body))
+            .expect(2) // Expect exactly 2 chunk requests
+            .mount(&mock_server)
+            .await;
+
+        let client = NpmClient::new()
+            .with_base_url(mock_server.uri())
+            .with_progress(false);
+
+        let range = DateRange {
+            start: NaiveDate::from_ymd_opt(2022, 1, 1).unwrap(),
+            end: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+        };
+
+        let stats = client.get_downloads("react", range).await.unwrap();
+
+        assert_eq!(stats.package, "react");
+        // 2 chunks, each returning 1000 downloads
+        assert_eq!(stats.total_downloads, 2000);
+    }
+
+    #[tokio::test]
+    async fn test_get_downloads_chunked_with_progress() {
+        let mock_server = MockServer::start().await;
+
+        let response_body = serde_json::json!({
+            "package": "react",
+            "downloads": [
+                {"downloads": 1000, "day": "2022-01-01"}
+            ],
+            "start": "2022-01-01",
+            "end": "2023-06-15"
+        });
+
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(&response_body))
+            .mount(&mock_server)
+            .await;
+
+        let client = NpmClient::new()
+            .with_base_url(mock_server.uri())
+            .with_progress(true); // Enable progress bar
+
+        let range = DateRange {
+            start: NaiveDate::from_ymd_opt(2022, 1, 1).unwrap(),
+            end: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+        };
+
+        // Should work even with progress bar enabled
+        let stats = client.get_downloads("react", range).await.unwrap();
+        assert_eq!(stats.package, "react");
+    }
+
+    #[tokio::test]
+    async fn test_get_downloads_server_error() {
+        let mock_server = MockServer::start().await;
+
+        Mock::given(method("GET"))
+            .and(path_regex(r"/downloads/range/.*/error-pkg"))
+            .respond_with(ResponseTemplate::new(500))
+            .mount(&mock_server)
+            .await;
+
+        let client = NpmClient::new()
+            .with_base_url(mock_server.uri())
+            .with_progress(false);
+
+        let range = DateRange {
+            start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+            end: NaiveDate::from_ymd_opt(2024, 1, 2).unwrap(),
+        };
+
+        let result = client.get_downloads("error-pkg", range).await;
+
+        assert!(matches!(result, Err(NpmStatsError::Http(_))));
+    }
 }
