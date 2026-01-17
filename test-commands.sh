@@ -19,7 +19,6 @@ RUN="cargo run -q --"
 
 
 echo -e "\n-- Chart --"
-$RUN package express -p last-day --chart
 $RUN package express -p last-week --chart
 $RUN package express -p last-month --chart
 $RUN package express -p last-year --chart

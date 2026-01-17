@@ -30,12 +30,6 @@ impl DateRange {
         Ok(Self { start, end })
     }
 
-    pub fn last_day() -> Self {
-        let end = Utc::now().date_naive();
-        let start = end;
-        Self { start, end }
-    }
-
     pub fn last_week() -> Self {
         let end = Utc::now().date_naive();
         let start = end - chrono::Duration::days(7);

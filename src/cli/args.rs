@@ -89,8 +89,6 @@ pub enum Commands {
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
 pub enum Period {
-    #[value(name = "last-day")]
-    LastDay,
     #[value(name = "last-week")]
     LastWeek,
     #[value(name = "last-month")]
@@ -103,7 +101,6 @@ impl Period {
     pub fn to_date_range(self) -> crate::models::DateRange {
         use crate::models::DateRange;
         match self {
-            Period::LastDay => DateRange::last_day(),
             Period::LastWeek => DateRange::last_week(),
             Period::LastMonth => DateRange::last_month(),
             Period::LastYear => DateRange::last_year(),
