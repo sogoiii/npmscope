@@ -27,6 +27,9 @@ pub enum NpmStatsError {
 
     #[error("CSV error: {0}")]
     Csv(#[from] csv::Error),
+
+    #[error("No download data available for package '{0}' in the requested date range")]
+    NoDataAvailable(String),
 }
 
 impl NpmStatsError {
