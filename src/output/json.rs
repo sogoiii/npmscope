@@ -4,15 +4,15 @@ use serde::Serialize;
 
 /// Summary stats for comparison output (matches table columns)
 #[derive(Serialize)]
-struct ComparisonSummary {
-    package: String,
+struct ComparisonSummary<'a> {
+    package: &'a str,
     total_downloads: u64,
     daily_average: u64,
     days: usize,
 }
 
-impl From<&DownloadStats> for ComparisonSummary {
-    fn from(stats: &DownloadStats) -> Self {
+impl<'a> From<&'a DownloadStats> for ComparisonSummary<'a> {
+    fn from(stats: &'a DownloadStats) -> Self {
         let days = stats.daily_downloads.len();
         let daily_average = if days > 0 {
             stats.total_downloads / days as u64
@@ -20,7 +20,7 @@ impl From<&DownloadStats> for ComparisonSummary {
             0
         };
         ComparisonSummary {
-            package: stats.package.clone(),
+            package: &stats.package,
             total_downloads: stats.total_downloads,
             daily_average,
             days,

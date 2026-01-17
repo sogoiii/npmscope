@@ -1,4 +1,5 @@
 use crate::models::DownloadStats;
+use super::format_number;
 use rasciigraph::{plot, Config};
 use std::fmt::Write;
 
@@ -25,11 +26,13 @@ pub fn format_chart(stats: &DownloadStats) -> String {
     }
 
     // Downsample if too many data points
+    let original_len = downloads.len();
     let (chart_data, bucket_info) = if downloads.len() > MAX_CHART_WIDTH {
         let (downsampled, bucket_size) = downsample(&downloads, MAX_CHART_WIDTH);
         (downsampled, Some(bucket_size))
     } else {
-        (downloads.clone(), None)
+        // Use the downloads directly when no downsampling needed
+        (downloads, None)
     };
 
     let max_download = stats
@@ -51,7 +54,7 @@ pub fn format_chart(stats: &DownloadStats) -> String {
         let _ = writeln!(
             output,
             "({} days aggregated into {} buckets, ~{} days/bucket)",
-            downloads.len(),
+            original_len,
             chart_data.len(),
             bucket_size
         );
@@ -95,9 +98,13 @@ fn trim_trailing_incomplete(data: &[f64]) -> Vec<f64> {
         return data.to_vec();
     }
 
-    let mut sorted: Vec<f64> = calc_slice.to_vec();
-    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let median = sorted[sorted.len() / 2];
+    // Use select_nth_unstable for O(n) median finding instead of O(n log n) sort
+    let mut working: Vec<f64> = calc_slice.to_vec();
+    let median_idx = working.len() / 2;
+    working.select_nth_unstable_by(median_idx, |a, b| {
+        a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let median = working[median_idx];
 
     // Threshold: values below 10% of median are considered incomplete
     let threshold = median * 0.1;
@@ -136,16 +143,6 @@ fn downsample(data: &[f64], max_points: usize) -> (Vec<f64>, usize) {
     (result, bucket_size)
 }
 
-fn format_number(n: u64) -> String {
-    n.to_string()
-        .as_bytes()
-        .rchunks(3)
-        .rev()
-        .map(std::str::from_utf8)
-        .collect::<Result<Vec<&str>, _>>()
-        .expect("u64 string conversion produced invalid UTF-8 - this should never happen")
-        .join(",")
-}
 
 #[cfg(test)]
 mod tests {
