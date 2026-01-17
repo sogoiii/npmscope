@@ -45,7 +45,7 @@ pub enum Commands {
         package: String,
 
         /// Time period
-        #[arg(long, short = 'p', value_enum, default_value = "last-week")]
+        #[arg(long, short = 'p', value_enum, default_value = "week")]
         period: Period,
 
         /// Custom start date (YYYY-MM-DD) - requires --end
@@ -64,7 +64,7 @@ pub enum Commands {
         packages: Vec<String>,
 
         /// Time period
-        #[arg(long, short = 'p', value_enum, default_value = "last-week")]
+        #[arg(long, short = 'p', value_enum, default_value = "week")]
         period: Period,
 
         /// Custom start date (YYYY-MM-DD) - requires --end
@@ -83,7 +83,7 @@ pub enum Commands {
         n: usize,
 
         /// Time period for download stats
-        #[arg(long, short = 'p', value_enum, default_value = "last-week")]
+        #[arg(long, short = 'p', value_enum, default_value = "week")]
         period: Period,
     },
 
@@ -93,11 +93,11 @@ pub enum Commands {
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
 pub enum Period {
-    #[value(name = "last-week")]
+    #[value(name = "week")]
     LastWeek,
-    #[value(name = "last-month")]
+    #[value(name = "month")]
     LastMonth,
-    #[value(name = "last-year")]
+    #[value(name = "year")]
     LastYear,
 }
 
