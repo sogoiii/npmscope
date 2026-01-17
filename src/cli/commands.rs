@@ -111,7 +111,10 @@ async fn execute_top(
     info!("Fetching top {} packages", n);
 
     // Get top packages from npms.io
-    let http_client = Client::new();
+    let http_client = Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .expect("Failed to create HTTP client");
     let npms_client = NpmsClient::new(http_client.clone());
     let top_packages = npms_client.get_top_packages(n).await?;
 
