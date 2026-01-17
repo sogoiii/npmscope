@@ -1,0 +1,76 @@
+[package]
+name = "npm-stats"
+version = "0.1.0"
+edition = "2021"
+authors = ["npm-stats contributors"]
+license = "MIT"
+description = "CLI for querying npm package download statistics"
+repository = "https://github.com/yourusername/npm-stats"
+readme = "README.md"
+
+[[bin]]
+name = "npm-stats"
+path = "src/main.rs"
+
+[dependencies]
+# CLI
+clap = { version = "4", features = ["derive", "env"] }
+
+# Async
+tokio = { version = "1", features = ["full"] }
+
+# HTTP
+reqwest = { version = "0.12", features = ["json", "rustls-tls"], default-features = false }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Time
+chrono = { version = "0.4", features = ["serde"] }
+
+# Error handling
+thiserror = "2"
+anyhow = "1"
+
+# Config
+confy = "0.6"
+
+# Output formatting
+comfy-table = "7"
+csv = "1"
+rasciigraph = "0.2"
+
+# URL encoding
+urlencoding = "2"
+
+# Progress bars
+indicatif = "0.18"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+# CLI testing
+assert_cmd = "2"
+predicates = "3"
+
+# HTTP mocking
+wiremock = "0.6"
+
+# Snapshot testing
+insta = { version = "1", features = ["json"] }
+
+# Property testing
+proptest = "1"
+
+# Test utilities
+tempfile = "3"
+tokio-test = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

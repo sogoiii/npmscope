@@ -1,0 +1,283 @@
+use crate::models::DownloadStats;
+use rasciigraph::{plot, Config};
+
+const CHART_HEIGHT: usize = 15;
+const MAX_CHART_WIDTH: usize = 80;
+
+pub fn format_chart(stats: &DownloadStats) -> String {
+    if stats.daily_downloads.is_empty() {
+        return "No data available for chart".to_string();
+    }
+
+    // Convert downloads to f64
+    let downloads: Vec<f64> = stats
+        .daily_downloads
+        .iter()
+        .map(|d| d.downloads as f64)
+        .collect();
+
+    // Trim trailing incomplete data (zeros or very low values at the end)
+    let downloads = trim_trailing_incomplete(&downloads);
+
+    if downloads.is_empty() {
+        return "No data available for chart".to_string();
+    }
+
+    // Downsample if too many data points
+    let (chart_data, bucket_info) = if downloads.len() > MAX_CHART_WIDTH {
+        let (downsampled, bucket_size) = downsample(&downloads, MAX_CHART_WIDTH);
+        (downsampled, Some(bucket_size))
+    } else {
+        (downloads.clone(), None)
+    };
+
+    let max_download = stats
+        .daily_downloads
+        .iter()
+        .map(|d| d.downloads)
+        .max()
+        .unwrap_or(0);
+
+    let mut output = String::new();
+    output.push_str(&format!(
+        "\nDownloads for '{}' ({} to {})\n",
+        stats.package, stats.period.start, stats.period.end
+    ));
+
+    // Show aggregation info if downsampled
+    if let Some(bucket_size) = bucket_info {
+        output.push_str(&format!(
+            "({} days aggregated into {} buckets, ~{} days/bucket)\n",
+            downloads.len(),
+            chart_data.len(),
+            bucket_size
+        ));
+    }
+    output.push('\n');
+
+    // Generate ASCII line chart using rasciigraph
+    let chart = plot(
+        chart_data,
+        Config::default()
+            .with_height(CHART_HEIGHT as u32)
+            .with_caption(format!(
+                "{} to {}",
+                stats.period.start.format("%m/%d"),
+                stats.period.end.format("%m/%d")
+            )),
+    );
+
+    output.push_str(&chart);
+    output.push_str(&format!(
+        "\n\nTotal: {} | Daily Avg: {} | Peak: {}\n",
+        format_number(stats.total_downloads),
+        format_number(stats.total_downloads / stats.daily_downloads.len() as u64),
+        format_number(max_download)
+    ));
+
+    output
+}
+
+/// Trim trailing incomplete data (zeros or very low values)
+/// npm API often returns incomplete data for the most recent day
+fn trim_trailing_incomplete(data: &[f64]) -> Vec<f64> {
+    if data.len() < 3 {
+        return data.to_vec();
+    }
+
+    // Calculate median of non-trailing data (exclude last 3 points for calculation)
+    let calc_slice = &data[..data.len().saturating_sub(3)];
+    if calc_slice.is_empty() {
+        return data.to_vec();
+    }
+
+    let mut sorted: Vec<f64> = calc_slice.to_vec();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let median = sorted[sorted.len() / 2];
+
+    // Threshold: values below 10% of median are considered incomplete
+    let threshold = median * 0.1;
+
+    // Find where to trim from the end
+    let mut trim_from = data.len();
+    for i in (0..data.len()).rev() {
+        if data[i] > threshold {
+            trim_from = i + 1;
+            break;
+        }
+    }
+
+    data[..trim_from].to_vec()
+}
+
+/// Downsample data by averaging into buckets
+/// Returns (downsampled_data, bucket_size)
+fn downsample(data: &[f64], max_points: usize) -> (Vec<f64>, usize) {
+    let len = data.len();
+    if len <= max_points {
+        return (data.to_vec(), 1);
+    }
+
+    // Calculate bucket size (ceiling division to ensure we don't exceed max_points)
+    let bucket_size = (len + max_points - 1) / max_points;
+
+    let mut result = Vec::with_capacity(max_points);
+
+    for chunk in data.chunks(bucket_size) {
+        let sum: f64 = chunk.iter().sum();
+        let avg = sum / chunk.len() as f64;
+        result.push(avg);
+    }
+
+    (result, bucket_size)
+}
+
+fn format_number(n: u64) -> String {
+    n.to_string()
+        .as_bytes()
+        .rchunks(3)
+        .rev()
+        .map(std::str::from_utf8)
+        .collect::<Result<Vec<&str>, _>>()
+        .unwrap()
+        .join(",")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{DailyDownload, DateRange};
+    use chrono::{NaiveDate, Utc};
+
+    fn mock_stats() -> DownloadStats {
+        DownloadStats {
+            package: "react".to_string(),
+            period: DateRange {
+                start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+                end: NaiveDate::from_ymd_opt(2024, 1, 7).unwrap(),
+            },
+            total_downloads: 14_000_000,
+            daily_downloads: vec![
+                DailyDownload {
+                    date: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+                    downloads: 2_000_000,
+                },
+                DailyDownload {
+                    date: NaiveDate::from_ymd_opt(2024, 1, 2).unwrap(),
+                    downloads: 2_100_000,
+                },
+                DailyDownload {
+                    date: NaiveDate::from_ymd_opt(2024, 1, 3).unwrap(),
+                    downloads: 2_200_000,
+                },
+            ],
+            fetched_at: Utc::now(),
+        }
+    }
+
+    #[test]
+    fn test_format_chart_contains_package_name() {
+        let stats = mock_stats();
+        let output = format_chart(&stats);
+
+        assert!(output.contains("react"));
+    }
+
+    #[test]
+    fn test_format_chart_contains_total() {
+        let stats = mock_stats();
+        let output = format_chart(&stats);
+
+        assert!(output.contains("14,000,000"));
+    }
+
+    #[test]
+    fn test_format_chart_empty_data() {
+        let mut stats = mock_stats();
+        stats.daily_downloads.clear();
+
+        let output = format_chart(&stats);
+        assert!(output.contains("No data available"));
+    }
+
+    #[test]
+    fn test_chart_output_visual() {
+        let stats = mock_stats();
+        let output = format_chart(&stats);
+        println!("{}", output);
+        // Just verify it doesn't panic and produces output
+        assert!(!output.is_empty());
+    }
+
+    #[test]
+    fn test_downsample_no_change_when_under_limit() {
+        let data = vec![1.0, 2.0, 3.0, 4.0, 5.0];
+        let (result, bucket_size) = downsample(&data, 10);
+
+        assert_eq!(result, data);
+        assert_eq!(bucket_size, 1);
+    }
+
+    #[test]
+    fn test_downsample_reduces_to_max_points() {
+        let data: Vec<f64> = (1..=100).map(|x| x as f64).collect();
+        let (result, bucket_size) = downsample(&data, 10);
+
+        assert!(result.len() <= 10);
+        assert_eq!(bucket_size, 10);
+    }
+
+    #[test]
+    fn test_downsample_averages_correctly() {
+        // 10 points, downsample to 5 -> buckets of 2
+        let data = vec![1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0, 17.0, 19.0];
+        let (result, bucket_size) = downsample(&data, 5);
+
+        assert_eq!(bucket_size, 2);
+        assert_eq!(result.len(), 5);
+        // Averages: (1+3)/2=2, (5+7)/2=6, (9+11)/2=10, (13+15)/2=14, (17+19)/2=18
+        assert_eq!(result, vec![2.0, 6.0, 10.0, 14.0, 18.0]);
+    }
+
+    #[test]
+    fn test_downsample_365_days_to_weekly() {
+        // Simulate 365 days of data
+        let data: Vec<f64> = (1..=365).map(|x| x as f64 * 1000.0).collect();
+        let (result, bucket_size) = downsample(&data, 60);
+
+        // Should produce ~52-60 buckets with ~6-7 days each
+        assert!(result.len() <= 60);
+        assert!(bucket_size >= 6); // ~weekly buckets
+    }
+
+    #[test]
+    fn test_trim_trailing_incomplete_removes_zeros() {
+        let data = vec![100.0, 110.0, 105.0, 95.0, 100.0, 0.0, 0.0];
+        let result = trim_trailing_incomplete(&data);
+        assert_eq!(result.len(), 5);
+        assert_eq!(result.last(), Some(&100.0));
+    }
+
+    #[test]
+    fn test_trim_trailing_incomplete_removes_low_values() {
+        // Median ~100, threshold 10% = 10
+        let data = vec![100.0, 110.0, 105.0, 95.0, 100.0, 5.0];
+        let result = trim_trailing_incomplete(&data);
+        assert_eq!(result.len(), 5);
+    }
+
+    #[test]
+    fn test_trim_trailing_incomplete_keeps_normal_data() {
+        let data = vec![100.0, 110.0, 105.0, 95.0, 100.0];
+        let result = trim_trailing_incomplete(&data);
+        assert_eq!(result.len(), 5);
+    }
+
+    #[test]
+    fn test_trim_trailing_incomplete_short_data() {
+        let data = vec![100.0, 0.0];
+        let result = trim_trailing_incomplete(&data);
+        // Returns unchanged for data < 3 points
+        assert_eq!(result.len(), 2);
+    }
+}

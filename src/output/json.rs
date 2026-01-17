@@ -1,0 +1,73 @@
+use crate::error::Result;
+use crate::models::DownloadStats;
+
+pub fn format_json(stats: &DownloadStats, pretty: bool) -> Result<String> {
+    if pretty {
+        Ok(serde_json::to_string_pretty(stats)?)
+    } else {
+        Ok(serde_json::to_string(stats)?)
+    }
+}
+
+pub fn format_json_comparison(all_stats: &[DownloadStats], pretty: bool) -> Result<String> {
+    if pretty {
+        Ok(serde_json::to_string_pretty(all_stats)?)
+    } else {
+        Ok(serde_json::to_string(all_stats)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{DailyDownload, DateRange};
+    use chrono::{NaiveDate, Utc};
+
+    fn mock_stats() -> DownloadStats {
+        DownloadStats {
+            package: "react".to_string(),
+            period: DateRange {
+                start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+                end: NaiveDate::from_ymd_opt(2024, 1, 7).unwrap(),
+            },
+            total_downloads: 14_000_000,
+            daily_downloads: vec![DailyDownload {
+                date: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+                downloads: 2_000_000,
+            }],
+            fetched_at: Utc::now(),
+        }
+    }
+
+    #[test]
+    fn test_format_json_valid() {
+        let stats = mock_stats();
+        let json = format_json(&stats, false).unwrap();
+
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(parsed["package"], "react");
+        assert_eq!(parsed["total_downloads"], 14_000_000);
+    }
+
+    #[test]
+    fn test_format_json_pretty() {
+        let stats = mock_stats();
+        let json = format_json(&stats, true).unwrap();
+
+        assert!(json.contains('\n')); // Pretty print has newlines
+        assert!(json.contains("  ")); // Pretty print has indentation
+    }
+
+    #[test]
+    fn test_format_json_comparison() {
+        let stats1 = mock_stats();
+        let mut stats2 = mock_stats();
+        stats2.package = "vue".to_string();
+
+        let json = format_json_comparison(&[stats1, stats2], false).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+
+        assert!(parsed.is_array());
+        assert_eq!(parsed.as_array().unwrap().len(), 2);
+    }
+}
