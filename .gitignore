@@ -1,0 +1,33 @@
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+coverage/
+*.profraw
+*.profdata
+
+# Build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Documentation
+/docs/site/
+
+# Environment
+.env
+.env.local
+
+# Plans (from ultrathink)
+/plans/

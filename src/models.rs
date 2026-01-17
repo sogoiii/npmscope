@@ -1,0 +1,97 @@
+use chrono::{DateTime, NaiveDate, Utc};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DownloadStats {
+    pub package: String,
+    pub period: DateRange,
+    pub total_downloads: u64,
+    pub daily_downloads: Vec<DailyDownload>,
+    pub fetched_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DailyDownload {
+    pub date: NaiveDate,
+    pub downloads: u64,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct DateRange {
+    pub start: NaiveDate,
+    pub end: NaiveDate,
+}
+
+impl DateRange {
+    pub fn new(start: NaiveDate, end: NaiveDate) -> Result<Self, String> {
+        if start > end {
+            return Err("Start date must be before or equal to end date".to_string());
+        }
+        Ok(Self { start, end })
+    }
+
+    pub fn last_day() -> Self {
+        let end = Utc::now().date_naive();
+        let start = end;
+        Self { start, end }
+    }
+
+    pub fn last_week() -> Self {
+        let end = Utc::now().date_naive();
+        let start = end - chrono::Duration::days(7);
+        Self { start, end }
+    }
+
+    pub fn last_month() -> Self {
+        let end = Utc::now().date_naive();
+        let start = end - chrono::Duration::days(30);
+        Self { start, end }
+    }
+
+    pub fn last_year() -> Self {
+        let end = Utc::now().date_naive();
+        let start = end - chrono::Duration::days(365);
+        Self { start, end }
+    }
+
+    pub fn days(&self) -> i64 {
+        (self.end - self.start).num_days()
+    }
+
+    /// Format as YYYY-MM-DD:YYYY-MM-DD for npm API
+    pub fn to_api_format(&self) -> String {
+        format!("{}:{}", self.start, self.end)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_date_range_validation() {
+        let start = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap();
+        let end = NaiveDate::from_ymd_opt(2024, 1, 31).unwrap();
+
+        assert!(DateRange::new(start, end).is_ok());
+        assert!(DateRange::new(end, start).is_err());
+    }
+
+    #[test]
+    fn test_date_range_days() {
+        let start = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap();
+        let end = NaiveDate::from_ymd_opt(2024, 1, 31).unwrap();
+        let range = DateRange { start, end };
+
+        assert_eq!(range.days(), 30);
+    }
+
+    #[test]
+    fn test_date_range_api_format() {
+        let start = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap();
+        let end = NaiveDate::from_ymd_opt(2024, 1, 31).unwrap();
+        let range = DateRange { start, end };
+
+        assert_eq!(range.to_api_format(), "2024-01-01:2024-01-31");
+    }
+}
