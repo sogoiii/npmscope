@@ -88,4 +88,32 @@ mod tests {
 
         assert_eq!(range.to_api_format(), "2024-01-01:2024-01-31");
     }
+
+    #[test]
+    fn test_date_range_last_week() {
+        let range = DateRange::last_week();
+        assert_eq!(range.days(), 7);
+        assert!(range.start < range.end);
+    }
+
+    #[test]
+    fn test_date_range_last_month() {
+        let range = DateRange::last_month();
+        assert_eq!(range.days(), 30);
+        assert!(range.start < range.end);
+    }
+
+    #[test]
+    fn test_date_range_last_year() {
+        let range = DateRange::last_year();
+        assert_eq!(range.days(), 365);
+        assert!(range.start < range.end);
+    }
+
+    #[test]
+    fn test_date_range_same_day() {
+        let day = NaiveDate::from_ymd_opt(2024, 6, 15).unwrap();
+        let range = DateRange::new(day, day).unwrap();
+        assert_eq!(range.days(), 0);
+    }
 }

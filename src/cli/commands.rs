@@ -128,9 +128,7 @@ async fn execute_top(
     }
 
     // Fetch download stats for each package
-    let npm_client = NpmClient::new()
-        .with_progress(!no_progress)
-        .with_base_url("https://api.npmjs.org".to_string());
+    let npm_client = NpmClient::new().with_progress(!no_progress);
 
     let mut all_stats = Vec::new();
 
@@ -214,5 +212,32 @@ mod tests {
         let result = resolve_date_range(Period::LastWeek, Some(start), Some(end));
 
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_resolve_date_range_month_preset() {
+        let range = resolve_date_range(Period::LastMonth, None, None).unwrap();
+        assert_eq!(range.days(), 30);
+    }
+
+    #[test]
+    fn test_resolve_date_range_year_preset() {
+        let range = resolve_date_range(Period::LastYear, None, None).unwrap();
+        assert_eq!(range.days(), 365);
+    }
+
+    #[test]
+    fn test_resolve_date_range_custom_same_day() {
+        let day = NaiveDate::from_ymd_opt(2024, 6, 15).unwrap();
+        let range = resolve_date_range(Period::LastWeek, Some(day), Some(day)).unwrap();
+        assert_eq!(range.start, day);
+        assert_eq!(range.end, day);
+        assert_eq!(range.days(), 0);
+    }
+
+    #[test]
+    fn test_execute_config_runs() {
+        // Just verify execute_config doesn't panic
+        execute_config();
     }
 }
