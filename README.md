@@ -66,7 +66,7 @@ npm-stats <COMMAND> [OPTIONS]
 
 | Option | Short | Description | Default |
 |--------|-------|-------------|---------|
-| `--period <PERIOD>` | `-p` | Time period: `last-day`, `last-week`, `last-month`, `last-year` | `last-week` |
+| `--period <PERIOD>` | `-p` | Time period: `last-week`, `last-month`, `last-year` | `last-week` |
 | `--start <DATE>` | | Custom start date (YYYY-MM-DD) | - |
 | `--end <DATE>` | | Custom end date (YYYY-MM-DD) | - |
 
