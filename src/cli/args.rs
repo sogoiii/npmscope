@@ -31,6 +31,10 @@ pub struct Cli {
     /// Enable verbose logging
     #[arg(long, short = 'v', global = true)]
     pub verbose: bool,
+
+    /// Pretty-print JSON output (only applies to -o json)
+    #[arg(long, global = true)]
+    pub pretty: bool,
 }
 
 #[derive(Subcommand, Debug)]

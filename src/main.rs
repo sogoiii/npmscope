@@ -22,7 +22,7 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     // Execute command
-    if let Err(e) = execute(cli.command, cli.format, cli.chart, cli.no_color, cli.no_progress).await {
+    if let Err(e) = execute(cli.command, cli.format, cli.chart, cli.no_color, cli.no_progress, cli.pretty).await {
         eprintln!("Error: {}", e);
         std::process::exit(1);
     }
