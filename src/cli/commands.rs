@@ -71,7 +71,7 @@ async fn execute_package(
         OutputFormat::Csv => output::format_csv(&stats)?,
     };
 
-    println!("{}", output);
+    println!("{output}");
     Ok(())
 }
 
@@ -100,7 +100,7 @@ async fn execute_compare(
         OutputFormat::Csv => output::format_csv_comparison(&all_stats)?,
     };
 
-    println!("{}", output);
+    println!("{output}");
     Ok(())
 }
 
@@ -158,7 +158,7 @@ async fn execute_top(
         OutputFormat::Csv => output::format_csv_comparison(&all_stats)?,
     };
 
-    println!("{}", output);
+    println!("{output}");
     Ok(())
 }
 
@@ -177,7 +177,7 @@ fn resolve_date_range(
     end: Option<NaiveDate>,
 ) -> Result<DateRange> {
     if let (Some(start), Some(end)) = (start, end) {
-        DateRange::new(start, end).map_err(|e| crate::error::NpmStatsError::InvalidDateRange(e))
+        DateRange::new(start, end).map_err(crate::error::NpmStatsError::InvalidDateRange)
     } else {
         Ok(period.to_date_range())
     }

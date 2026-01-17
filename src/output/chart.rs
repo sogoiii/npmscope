@@ -1,5 +1,6 @@
 use crate::models::DownloadStats;
 use rasciigraph::{plot, Config};
+use std::fmt::Write;
 
 const CHART_HEIGHT: usize = 15;
 const MAX_CHART_WIDTH: usize = 80;
@@ -39,19 +40,21 @@ pub fn format_chart(stats: &DownloadStats) -> String {
         .unwrap_or(0);
 
     let mut output = String::new();
-    output.push_str(&format!(
-        "\nDownloads for '{}' ({} to {})\n",
+    let _ = writeln!(
+        output,
+        "\nDownloads for '{}' ({} to {})",
         stats.package, stats.period.start, stats.period.end
-    ));
+    );
 
     // Show aggregation info if downsampled
     if let Some(bucket_size) = bucket_info {
-        output.push_str(&format!(
-            "({} days aggregated into {} buckets, ~{} days/bucket)\n",
+        let _ = writeln!(
+            output,
+            "({} days aggregated into {} buckets, ~{} days/bucket)",
             downloads.len(),
             chart_data.len(),
             bucket_size
-        ));
+        );
     }
     output.push('\n');
 
@@ -68,12 +71,13 @@ pub fn format_chart(stats: &DownloadStats) -> String {
     );
 
     output.push_str(&chart);
-    output.push_str(&format!(
-        "\n\nTotal: {} | Daily Avg: {} | Peak: {}\n",
+    let _ = writeln!(
+        output,
+        "\n\nTotal: {} | Daily Avg: {} | Peak: {}",
         format_number(stats.total_downloads),
         format_number(stats.total_downloads / stats.daily_downloads.len().max(1) as u64),
         format_number(max_download)
-    ));
+    );
 
     output
 }
@@ -111,7 +115,7 @@ fn trim_trailing_incomplete(data: &[f64]) -> Vec<f64> {
 }
 
 /// Downsample data by averaging into buckets
-/// Returns (downsampled_data, bucket_size)
+/// Returns (`downsampled_data`, `bucket_size`)
 fn downsample(data: &[f64], max_points: usize) -> (Vec<f64>, usize) {
     let len = data.len();
     if len <= max_points {
@@ -119,7 +123,7 @@ fn downsample(data: &[f64], max_points: usize) -> (Vec<f64>, usize) {
     }
 
     // Calculate bucket size (ceiling division to ensure we don't exceed max_points)
-    let bucket_size = (len + max_points - 1) / max_points;
+    let bucket_size = len.div_ceil(max_points);
 
     let mut result = Vec::with_capacity(max_points);
 
