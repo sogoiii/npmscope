@@ -1,5 +1,5 @@
 use crate::models::DownloadStats;
-use comfy_table::{modifiers::UTF8_ROUND_CORNERS, presets::UTF8_FULL, *};
+use comfy_table::{modifiers::UTF8_ROUND_CORNERS, presets::UTF8_FULL, Cell, Table};
 
 pub fn format_table(stats: &DownloadStats) -> String {
     let mut table = Table::new();

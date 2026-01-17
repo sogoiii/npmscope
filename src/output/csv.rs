@@ -6,14 +6,14 @@ pub fn format_csv(stats: &DownloadStats) -> Result<String> {
     let mut wtr = Writer::from_writer(vec![]);
 
     // Write header
-    wtr.write_record(&["date", "downloads"])?;
+    wtr.write_record(["date", "downloads"])?;
 
     // Write daily data
     for daily in &stats.daily_downloads {
         wtr.write_record(&[daily.date.to_string(), daily.downloads.to_string()])?;
     }
 
-    let bytes = wtr.into_inner().map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+    let bytes = wtr.into_inner().map_err(std::io::Error::other)?;
     let data = String::from_utf8(bytes)
         .expect("CSV writer produced invalid UTF-8 - this is a bug in csv crate");
     Ok(data)
@@ -23,7 +23,7 @@ pub fn format_csv_comparison(all_stats: &[DownloadStats]) -> Result<String> {
     let mut wtr = Writer::from_writer(vec![]);
 
     // Write header
-    wtr.write_record(&["package", "total_downloads", "daily_average", "days"])?;
+    wtr.write_record(["package", "total_downloads", "daily_average", "days"])?;
 
     // Write summary for each package
     for stats in all_stats {
@@ -34,7 +34,7 @@ pub fn format_csv_comparison(all_stats: &[DownloadStats]) -> Result<String> {
             0
         };
 
-        wtr.write_record(&[
+        wtr.write_record([
             &stats.package,
             &stats.total_downloads.to_string(),
             &daily_avg.to_string(),
@@ -42,7 +42,7 @@ pub fn format_csv_comparison(all_stats: &[DownloadStats]) -> Result<String> {
         ])?;
     }
 
-    let bytes = wtr.into_inner().map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+    let bytes = wtr.into_inner().map_err(std::io::Error::other)?;
     let data = String::from_utf8(bytes)
         .expect("CSV writer produced invalid UTF-8 - this is a bug in csv crate");
     Ok(data)

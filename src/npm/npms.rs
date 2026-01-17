@@ -63,10 +63,7 @@ impl NpmsClient {
         // Search for "javascript" to get broad popular packages
         // npms.io ranks by quality, popularity, and maintenance combined
         // We fetch actual download stats and re-sort by downloads
-        let url = format!(
-            "{}/search?q=javascript&size={}",
-            NPMS_API_BASE, limit
-        );
+        let url = format!("{NPMS_API_BASE}/search?q=javascript&size={limit}");
 
         debug!("Fetching top packages: {}", url);
 
@@ -84,14 +81,3 @@ impl NpmsClient {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_limit_capped_at_250() {
-        let _client = NpmsClient::new(Client::new());
-        // We can't actually test the async call, but we can verify the limit logic
-        assert!(500_usize.min(250) == 250);
-    }
-}
