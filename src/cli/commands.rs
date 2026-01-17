@@ -4,6 +4,7 @@ use crate::models::DateRange;
 use crate::npm::{NpmClient, NpmsClient};
 use crate::output;
 use chrono::NaiveDate;
+use futures::stream::{self, StreamExt};
 use reqwest::Client;
 use tracing::info;
 
@@ -86,12 +87,33 @@ async fn execute_compare(
     info!("Comparing {} packages", packages.len());
 
     let client = NpmClient::new().with_progress(!no_progress);
-    let mut all_stats = Vec::new();
 
-    for package in packages {
-        info!("Fetching stats for: {}", package);
-        let stats = client.get_downloads(package, range).await?;
-        all_stats.push(stats);
+    // Fetch packages in parallel with bounded concurrency (max 10 concurrent)
+    let futures = packages.iter().map(|package| {
+        let pkg = package.clone();
+        let client = client.clone();
+        async move {
+            info!("Fetching stats for: {}", pkg);
+            client.get_downloads(&pkg, range).await
+        }
+    });
+
+    let results: Vec<_> = stream::iter(futures)
+        .buffer_unordered(10)
+        .collect()
+        .await;
+
+    // Collect successful results, log errors
+    let mut all_stats = Vec::with_capacity(packages.len());
+    for result in results {
+        match result {
+            Ok(stats) => all_stats.push(stats),
+            Err(e) => eprintln!("Warning: Failed to fetch package - {}", e),
+        }
+    }
+
+    if all_stats.is_empty() {
+        return Err(crate::error::NpmStatsError::NoDataAvailable("all packages".to_string()));
     }
 
     let output = match format {
@@ -117,6 +139,7 @@ async fn execute_top(
     // Get top packages from npms.io
     let http_client = Client::builder()
         .timeout(std::time::Duration::from_secs(30))
+        .user_agent(format!("npm-stats-cli/{}", env!("CARGO_PKG_VERSION")))
         .build()
         .expect("Failed to create HTTP client");
     let npms_client = NpmsClient::new(http_client.clone());
@@ -127,18 +150,30 @@ async fn execute_top(
         return Ok(());
     }
 
-    // Fetch download stats for each package
-    let npm_client = NpmClient::new().with_progress(!no_progress);
+    // Fetch download stats for each package in parallel (sharing the same HTTP client)
+    let npm_client = NpmClient::with_client(http_client).with_progress(!no_progress);
 
-    let mut all_stats = Vec::new();
+    // Fetch packages in parallel with bounded concurrency (max 10 concurrent)
+    let futures = top_packages.iter().take(n).map(|pkg_result| {
+        let pkg_name = pkg_result.package.name.clone();
+        let npm_client = npm_client.clone();
+        async move {
+            info!("Fetching stats for: {}", pkg_name);
+            npm_client.get_downloads(&pkg_name, range).await
+        }
+    });
 
-    for pkg_result in top_packages.iter().take(n) {
-        info!("Fetching stats for: {}", pkg_result.package.name);
-        match npm_client.get_downloads(&pkg_result.package.name, range).await {
+    let results: Vec<_> = stream::iter(futures)
+        .buffer_unordered(10)
+        .collect()
+        .await;
+
+    // Collect successful results, log errors
+    let mut all_stats = Vec::with_capacity(n);
+    for result in results {
+        match result {
             Ok(stats) => all_stats.push(stats),
-            Err(e) => {
-                eprintln!("Warning: Failed to fetch {} - {}", pkg_result.package.name, e);
-            }
+            Err(e) => eprintln!("Warning: Failed to fetch package - {}", e),
         }
     }
 

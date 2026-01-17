@@ -101,9 +101,8 @@ mod tests {
 
     #[test]
     fn test_limit_capped_at_250() {
-        let _client = NpmsClient::new(Client::new());
-        // We can't actually test the async call, but we can verify the limit logic
-        assert!(500_usize.min(250) == 250);
+        // Verify the limit logic
+        assert_eq!(500_usize.min(250), 250);
     }
 
     #[tokio::test]
@@ -333,9 +332,7 @@ mod tests {
     #[test]
     fn test_npms_client_new() {
         let http_client = Client::new();
-        let npms_client = NpmsClient::new(http_client);
-        // Just verify it can be created
-        assert!(true);
-        let _ = npms_client;
+        let _npms_client = NpmsClient::new(http_client);
+        // Verify client can be created without panicking
     }
 }
