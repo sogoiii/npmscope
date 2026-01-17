@@ -14,7 +14,8 @@ pub fn format_csv(stats: &DownloadStats) -> Result<String> {
     }
 
     let bytes = wtr.into_inner().map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
-    let data = String::from_utf8(bytes).unwrap();
+    let data = String::from_utf8(bytes)
+        .expect("CSV writer produced invalid UTF-8 - this is a bug in csv crate");
     Ok(data)
 }
 
@@ -42,7 +43,8 @@ pub fn format_csv_comparison(all_stats: &[DownloadStats]) -> Result<String> {
     }
 
     let bytes = wtr.into_inner().map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
-    let data = String::from_utf8(bytes).unwrap();
+    let data = String::from_utf8(bytes)
+        .expect("CSV writer produced invalid UTF-8 - this is a bug in csv crate");
     Ok(data)
 }
 
@@ -108,5 +110,35 @@ mod tests {
         assert_eq!(lines[0], "package,total_downloads,daily_average,days");
         assert!(lines[1].contains("react"));
         assert!(lines[2].contains("vue"));
+    }
+
+    #[test]
+    fn test_format_csv_empty_downloads() {
+        let mut stats = mock_stats();
+        stats.daily_downloads.clear();
+        stats.total_downloads = 0;
+
+        let csv = format_csv(&stats).unwrap();
+
+        let lines: Vec<&str> = csv.lines().collect();
+        assert_eq!(lines.len(), 1); // Only header row
+        assert_eq!(lines[0], "date,downloads");
+    }
+
+    #[test]
+    fn test_format_csv_comparison_with_empty_data() {
+        let stats1 = mock_stats();
+        let mut stats2 = mock_stats();
+        stats2.package = "empty-pkg".to_string();
+        stats2.daily_downloads.clear();
+        stats2.total_downloads = 0;
+
+        let csv = format_csv_comparison(&[stats1, stats2]).unwrap();
+
+        let lines: Vec<&str> = csv.lines().collect();
+        assert_eq!(lines.len(), 3); // header + 2 packages
+        assert!(lines[1].contains("react"));
+        assert!(lines[2].contains("empty-pkg"));
+        assert!(lines[2].contains(",0,0,0")); // total=0, avg=0, days=0
     }
 }

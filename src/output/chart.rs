@@ -71,7 +71,7 @@ pub fn format_chart(stats: &DownloadStats) -> String {
     output.push_str(&format!(
         "\n\nTotal: {} | Daily Avg: {} | Peak: {}\n",
         format_number(stats.total_downloads),
-        format_number(stats.total_downloads / stats.daily_downloads.len() as u64),
+        format_number(stats.total_downloads / stats.daily_downloads.len().max(1) as u64),
         format_number(max_download)
     ));
 
@@ -139,7 +139,7 @@ fn format_number(n: u64) -> String {
         .rev()
         .map(std::str::from_utf8)
         .collect::<Result<Vec<&str>, _>>()
-        .unwrap()
+        .expect("u64 string conversion produced invalid UTF-8 - this should never happen")
         .join(",")
 }
 
@@ -279,5 +279,29 @@ mod tests {
         let result = trim_trailing_incomplete(&data);
         // Returns unchanged for data < 3 points
         assert_eq!(result.len(), 2);
+    }
+
+    #[test]
+    fn test_format_chart_handles_division_edge_case() {
+        // Regression test for division by zero protection
+        // Even though empty data returns early, defensive .max(1) protects against edge cases
+        let stats = DownloadStats {
+            package: "test-pkg".to_string(),
+            period: DateRange {
+                start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+                end: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+            },
+            total_downloads: 1000,
+            daily_downloads: vec![DailyDownload {
+                date: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+                downloads: 1000,
+            }],
+            fetched_at: Utc::now(),
+        };
+
+        let output = format_chart(&stats);
+        // Should calculate average correctly with single data point
+        assert!(output.contains("1,000"));
+        assert!(!output.is_empty());
     }
 }

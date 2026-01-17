@@ -67,7 +67,7 @@ fn format_number(n: u64) -> String {
         .rev()
         .map(std::str::from_utf8)
         .collect::<Result<Vec<&str>, _>>()
-        .unwrap()
+        .expect("u64 string conversion produced invalid UTF-8 - this should never happen")
         .join(",")
 }
 
