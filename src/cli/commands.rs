@@ -13,6 +13,7 @@ pub async fn execute(
     chart: bool,
     no_color: bool,
     no_progress: bool,
+    pretty: bool,
 ) -> Result<()> {
     match command {
         Commands::Package {
@@ -22,7 +23,7 @@ pub async fn execute(
             end,
         } => {
             let range = resolve_date_range(period, start, end)?;
-            execute_package(&package, range, format, chart, no_color, no_progress).await
+            execute_package(&package, range, format, chart, no_color, no_progress, pretty).await
         }
         Commands::Compare {
             packages,
@@ -31,11 +32,11 @@ pub async fn execute(
             end,
         } => {
             let range = resolve_date_range(period, start, end)?;
-            execute_compare(&packages, range, format, no_color, no_progress).await
+            execute_compare(&packages, range, format, no_color, no_progress, pretty).await
         }
         Commands::Top { n, period } => {
             let range = period.to_date_range();
-            execute_top(n, range, format, no_color, no_progress).await
+            execute_top(n, range, format, no_color, no_progress, pretty).await
         }
         Commands::Config => {
             execute_config();
@@ -51,6 +52,7 @@ async fn execute_package(
     chart: bool,
     _no_color: bool,
     no_progress: bool,
+    pretty: bool,
 ) -> Result<()> {
     info!("Fetching stats for package: {}", package);
 
@@ -65,7 +67,7 @@ async fn execute_package(
 
     let output = match format {
         OutputFormat::Table => output::format_table(&stats),
-        OutputFormat::Json => output::format_json(&stats, true)?,
+        OutputFormat::Json => output::format_json(&stats, pretty)?,
         OutputFormat::Csv => output::format_csv(&stats)?,
     };
 
@@ -79,6 +81,7 @@ async fn execute_compare(
     format: OutputFormat,
     _no_color: bool,
     no_progress: bool,
+    pretty: bool,
 ) -> Result<()> {
     info!("Comparing {} packages", packages.len());
 
@@ -93,7 +96,7 @@ async fn execute_compare(
 
     let output = match format {
         OutputFormat::Table => output::format_table_comparison(&all_stats),
-        OutputFormat::Json => output::format_json_comparison(&all_stats, true)?,
+        OutputFormat::Json => output::format_json_comparison(&all_stats, pretty)?,
         OutputFormat::Csv => output::format_csv_comparison(&all_stats)?,
     };
 
@@ -107,6 +110,7 @@ async fn execute_top(
     format: OutputFormat,
     _no_color: bool,
     no_progress: bool,
+    pretty: bool,
 ) -> Result<()> {
     info!("Fetching top {} packages", n);
 
@@ -147,7 +151,7 @@ async fn execute_top(
 
     let output = match format {
         OutputFormat::Table => output::format_table_comparison(&all_stats),
-        OutputFormat::Json => output::format_json_comparison(&all_stats, true)?,
+        OutputFormat::Json => output::format_json_comparison(&all_stats, pretty)?,
         OutputFormat::Csv => output::format_csv_comparison(&all_stats)?,
     };
 
