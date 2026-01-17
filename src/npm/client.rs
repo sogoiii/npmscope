@@ -105,7 +105,7 @@ impl NpmClient {
             pb.set_style(
                 ProgressStyle::default_bar()
                     .template("{spinner:.green} [{bar:40.cyan/blue}] {pos}/{len} Fetching chunks...")
-                    .unwrap()
+                    .expect("Progress bar template is invalid - this is a bug in the template string")
                     .progress_chars("#>-"),
             );
             Some(pb)
@@ -130,7 +130,13 @@ impl NpmClient {
             pb.finish_with_message("Done");
         }
 
+        // Check if we got any data at all
+        if all_daily_downloads.is_empty() {
+            return Err(NpmStatsError::NoDataAvailable(package.to_string()));
+        }
+
         // Reconstruct full date range
+        // Safety: all_daily_downloads is guaranteed non-empty due to check above
         let overall_range = DateRange {
             start: all_daily_downloads.first().unwrap().date,
             end: all_daily_downloads.last().unwrap().date,
@@ -333,5 +339,63 @@ mod tests {
         assert_eq!(stats.package, "react");
         assert_eq!(stats.total_downloads, 3000);
         assert_eq!(stats.daily_downloads.len(), 2);
+    }
+
+    #[test]
+    fn test_convert_npm_response_empty_downloads() {
+        let response = NpmRangeResponse {
+            package: "unpublished-pkg".to_string(),
+            downloads: vec![],
+            start: "2024-01-01".to_string(),
+            end: "2024-01-02".to_string(),
+        };
+
+        let range = DateRange {
+            start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+            end: NaiveDate::from_ymd_opt(2024, 1, 2).unwrap(),
+        };
+
+        let stats = convert_npm_response(response, range);
+
+        assert_eq!(stats.package, "unpublished-pkg");
+        assert_eq!(stats.total_downloads, 0);
+        assert_eq!(stats.daily_downloads.len(), 0);
+    }
+
+    #[test]
+    fn test_convert_npm_response_with_invalid_dates() {
+        // Test that invalid dates are filtered out gracefully
+        use crate::npm::types::NpmDailyDownload;
+
+        let response = NpmRangeResponse {
+            package: "test-pkg".to_string(),
+            downloads: vec![
+                NpmDailyDownload {
+                    downloads: 1000,
+                    day: "2024-01-01".to_string(),
+                },
+                NpmDailyDownload {
+                    downloads: 2000,
+                    day: "invalid-date".to_string(), // This should be filtered out
+                },
+                NpmDailyDownload {
+                    downloads: 3000,
+                    day: "2024-01-03".to_string(),
+                },
+            ],
+            start: "2024-01-01".to_string(),
+            end: "2024-01-03".to_string(),
+        };
+
+        let range = DateRange {
+            start: NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+            end: NaiveDate::from_ymd_opt(2024, 1, 3).unwrap(),
+        };
+
+        let stats = convert_npm_response(response, range);
+
+        assert_eq!(stats.package, "test-pkg");
+        assert_eq!(stats.total_downloads, 4000); // Only valid dates counted
+        assert_eq!(stats.daily_downloads.len(), 2); // Invalid date filtered out
     }
 }
