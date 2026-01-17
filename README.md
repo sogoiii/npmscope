@@ -66,7 +66,7 @@ npm-stats <COMMAND> [OPTIONS]
 
 | Option | Short | Description | Default |
 |--------|-------|-------------|---------|
-| `--period <PERIOD>` | `-p` | Time period: `last-week`, `last-month`, `last-year` | `last-week` |
+| `--period <PERIOD>` | `-p` | Time period: `week`, `month`, `year` | `week` |
 | `--start <DATE>` | | Custom start date (YYYY-MM-DD) | - |
 | `--end <DATE>` | | Custom end date (YYYY-MM-DD) | - |
 
@@ -97,13 +97,13 @@ npm-stats package react
 ### Scoped Packages
 
 ```bash
-npm-stats package @types/node --period last-month
+npm-stats package @types/node --period month
 ```
 
 ### Compare Packages
 
 ```bash
-npm-stats compare react vue svelte --period last-week
+npm-stats compare react vue svelte --period week
 
 # Output:
 # ╭─────────┬─────────────────┬───────────────┬──────╮
@@ -186,7 +186,7 @@ npm-stats top 5 --no-progress
 # ╰──────────────────────────────────────┴─────────────────┴───────────────┴──────╯
 
 # With different time period
-npm-stats top 10 --period last-month
+npm-stats top 10 --period month
 ```
 
 **Note**: The `top` command queries npms.io for popular packages, then fetches actual download statistics from npm API and sorts by download count.
@@ -195,7 +195,7 @@ npm-stats top 10 --period last-month
 
 ```bash
 # Specific period
-npm-stats package react --period last-year
+npm-stats package react --period year
 
 # Custom date range
 npm-stats package react --start 2023-01-01 --end 2025-01-01
