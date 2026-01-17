@@ -1,5 +1,32 @@
 use crate::error::Result;
 use crate::models::DownloadStats;
+use serde::Serialize;
+
+/// Summary stats for comparison output (matches table columns)
+#[derive(Serialize)]
+struct ComparisonSummary {
+    package: String,
+    total_downloads: u64,
+    daily_average: u64,
+    days: usize,
+}
+
+impl From<&DownloadStats> for ComparisonSummary {
+    fn from(stats: &DownloadStats) -> Self {
+        let days = stats.daily_downloads.len();
+        let daily_average = if days > 0 {
+            stats.total_downloads / days as u64
+        } else {
+            0
+        };
+        ComparisonSummary {
+            package: stats.package.clone(),
+            total_downloads: stats.total_downloads,
+            daily_average,
+            days,
+        }
+    }
+}
 
 pub fn format_json(stats: &DownloadStats, pretty: bool) -> Result<String> {
     if pretty {
@@ -10,10 +37,11 @@ pub fn format_json(stats: &DownloadStats, pretty: bool) -> Result<String> {
 }
 
 pub fn format_json_comparison(all_stats: &[DownloadStats], pretty: bool) -> Result<String> {
+    let summaries: Vec<ComparisonSummary> = all_stats.iter().map(ComparisonSummary::from).collect();
     if pretty {
-        Ok(serde_json::to_string_pretty(all_stats)?)
+        Ok(serde_json::to_string_pretty(&summaries)?)
     } else {
-        Ok(serde_json::to_string(all_stats)?)
+        Ok(serde_json::to_string(&summaries)?)
     }
 }
 
@@ -68,6 +96,14 @@ mod tests {
         let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
 
         assert!(parsed.is_array());
-        assert_eq!(parsed.as_array().unwrap().len(), 2);
+        let arr = parsed.as_array().unwrap();
+        assert_eq!(arr.len(), 2);
+
+        // Verify summary fields exist and daily_downloads is NOT included
+        assert_eq!(arr[0]["package"], "react");
+        assert_eq!(arr[0]["total_downloads"], 14_000_000);
+        assert_eq!(arr[0]["daily_average"], 14_000_000); // 14M / 1 day
+        assert_eq!(arr[0]["days"], 1);
+        assert!(arr[0].get("daily_downloads").is_none());
     }
 }
