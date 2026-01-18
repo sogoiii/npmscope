@@ -1,28 +1,41 @@
+//! Core data models for npm download statistics.
+
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
+/// Download statistics for a single npm package over a date range.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[allow(missing_docs)] // Fields are self-descriptive
 pub struct DownloadStats {
+    /// e.g., "react", "@types/node"
     pub package: String,
     pub period: DateRange,
     pub total_downloads: u64,
     pub daily_downloads: Vec<DailyDownload>,
+    /// When fetched from npm API.
     pub fetched_at: DateTime<Utc>,
 }
 
+/// A single day's download count.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[allow(missing_docs)] // Fields are self-descriptive
 pub struct DailyDownload {
     pub date: NaiveDate,
     pub downloads: u64,
 }
 
+/// A date range for querying npm download statistics.
+///
+/// Both `start` and `end` are inclusive.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[allow(missing_docs)] // Fields are self-descriptive
 pub struct DateRange {
     pub start: NaiveDate,
     pub end: NaiveDate,
 }
 
 impl DateRange {
+    /// Create a new date range. Errors if start > end.
     pub fn new(start: NaiveDate, end: NaiveDate) -> Result<Self, String> {
         if start > end {
             return Err("Start date must be before or equal to end date".to_string());
@@ -30,29 +43,33 @@ impl DateRange {
         Ok(Self { start, end })
     }
 
+    /// Last 7 days.
     pub fn last_week() -> Self {
         let end = Utc::now().date_naive();
         let start = end - chrono::Duration::days(7);
         Self { start, end }
     }
 
+    /// Last 30 days.
     pub fn last_month() -> Self {
         let end = Utc::now().date_naive();
         let start = end - chrono::Duration::days(30);
         Self { start, end }
     }
 
+    /// Last 365 days.
     pub fn last_year() -> Self {
         let end = Utc::now().date_naive();
         let start = end - chrono::Duration::days(365);
         Self { start, end }
     }
 
+    /// Number of days in this range.
     pub fn days(&self) -> i64 {
         (self.end - self.start).num_days()
     }
 
-    /// Format as YYYY-MM-DD:YYYY-MM-DD for npm API
+    /// Format as `YYYY-MM-DD:YYYY-MM-DD` for npm API.
     pub fn to_api_format(&self) -> String {
         format!("{}:{}", self.start, self.end)
     }

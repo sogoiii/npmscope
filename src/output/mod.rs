@@ -1,3 +1,12 @@
+//! Output formatting module.
+//!
+//! Provides formatters for displaying download statistics in various formats:
+//!
+//! - [`format_table`] / [`format_table_comparison`] - Terminal tables with Unicode borders
+//! - [`format_json`] / [`format_json_comparison`] - JSON output (compact or pretty)
+//! - [`format_csv`] / [`format_csv_comparison`] - CSV for spreadsheet import
+//! - [`format_chart`] - ASCII line charts for trend visualization
+
 pub mod chart;
 pub mod csv;
 pub mod json;

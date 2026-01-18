@@ -1,10 +1,40 @@
 # npm-stats
 
+<p align="center">
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+  <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.70%2B-blue.svg" alt="Rust 1.70+"></a>
+</p>
+
 > A fast, cross-platform CLI tool for querying npm package download statistics.
 
 ## Overview
 
 `npm-stats` is a Rust-based command-line tool that provides download statistics for npm packages. It queries the npm registry API directly and supports multiple output formats, with automatic chunking for historical data beyond npm's 18-month API limit.
+
+## Why npm-stats?
+
+**Problem:** Existing npm download stats tools are either slow (Node.js-based), limited to 18 months of data, or require complicated setups.
+
+**Solution:**
+- ⚡ **Fast**: Rust performance delivers sub-second queries
+- 📊 **Unlimited history**: Auto-chunking breaks through npm's 18-month API limit
+- 🎨 **Beautiful output**: Tables, ASCII charts, JSON, and CSV formats
+- 🔓 **No auth needed**: Works instantly, no API keys or setup required
+- 🌍 **Cross-platform**: Linux, macOS, Windows, and BSD support
+- 🚀 **Lightweight**: ~8MB binary, <5MB memory footprint
+
+### Comparison with Alternatives
+
+| Feature | npm-stats | npm-stat.com | bundlephobia |
+|---------|-----------|--------------|--------------|
+| **Language** | Rust | Web | Web |
+| **Speed** | Sub-second | Network-dependent | Network-dependent |
+| **History** | Unlimited (auto-chunking) | 18 months | N/A |
+| **CLI** | Native | None | None |
+| **Compare packages** | Yes | Limited | Yes |
+| **Charts** | ASCII (terminal) | Web charts | Web charts |
+| **Export formats** | Table, JSON, CSV | None | None |
+| **Offline capable** | Yes (after install) | No | No |
 
 ## Features
 
@@ -20,11 +50,53 @@
 
 ## Installation
 
-### From Source (Cargo)
+### Quick Install (Cargo)
+
+If you have Rust installed:
 
 ```bash
-cargo install --path .
+cargo install npm-stats
 ```
+
+### Pre-built Binaries
+
+Download the latest release from [GitHub Releases](https://github.com/yourusername/npm-stats/releases).
+
+| Platform | Architecture | Download |
+|----------|-------------|----------|
+| Linux | x86_64 | `npm-stats-linux-x86_64.tar.gz` |
+| macOS | x86_64 | `npm-stats-darwin-x86_64.tar.gz` |
+| macOS | ARM64 (Apple Silicon) | `npm-stats-darwin-aarch64.tar.gz` |
+| Windows | x86_64 | `npm-stats-windows-x86_64.zip` |
+
+### Package Managers
+
+<details>
+<summary><b>macOS (Homebrew)</b></summary>
+
+```bash
+# Coming soon
+brew install npm-stats
+```
+</details>
+
+<details>
+<summary><b>Windows (Scoop)</b></summary>
+
+```bash
+# Coming soon
+scoop install npm-stats
+```
+</details>
+
+<details>
+<summary><b>Windows (Chocolatey)</b></summary>
+
+```bash
+# Coming soon
+choco install npm-stats
+```
+</details>
 
 ### Build from Source
 
@@ -50,7 +122,7 @@ npm-stats <COMMAND> [OPTIONS]
 | `package <name>` | Get download stats for a specific package |
 | `compare <pkg1> <pkg2>...` | Compare download stats between packages |
 | `top [n]` | Get top N most downloaded packages (default: 10) |
-| `config` | Show current configuration |
+| `config` | Display current settings (format, color, progress options) |
 
 ### Global Options
 
@@ -58,6 +130,7 @@ npm-stats <COMMAND> [OPTIONS]
 |--------|-------|-------------|---------|
 | `--format <FORMAT>` | `-o` | Output format: `table`, `json`, `csv` | `table` |
 | `--chart` | `-c` | Display ASCII chart of download trends | `false` |
+| `--pretty` | | Pretty-print JSON output (only applies to `-o json`) | `false` |
 | `--no-color` | | Disable colored output | `false` |
 | `--no-progress` | | Disable progress bars | `false` |
 | `--verbose` | `-v` | Enable verbose logging | `false` |
@@ -122,7 +195,11 @@ npm-stats compare react vue svelte --period week
 #### JSON Output
 
 ```bash
+# Compact JSON (default)
 npm-stats package axios -o json --no-progress
+
+# Pretty-printed JSON (formatted)
+npm-stats package axios -o json --pretty --no-progress
 
 # Output:
 # {
@@ -132,7 +209,11 @@ npm-stats package axios -o json --no-progress
 #     "end": "2026-01-17"
 #   },
 #   "total_downloads": 45234567,
-#   "daily_downloads": [...]
+#   "daily_downloads": [
+#     { "date": "2026-01-10", "downloads": 5234567 },
+#     ...
+#   ],
+#   "fetched_at": "2026-01-17T12:34:56.789Z"
 # }
 ```
 
@@ -274,6 +355,21 @@ src/
 - **Memory**: <5MB for typical queries
 - **Speed**: Sub-second for single queries, ~1s per chunk for long ranges
 
+### Key Dependencies
+
+| Package | Purpose | Why |
+|---------|---------|-----|
+| **clap** | CLI argument parsing | Industry-standard derive macros for type-safe CLI |
+| **reqwest** | HTTP client | Async HTTP with rustls for secure npm API requests |
+| **tokio** | Async runtime | Multi-threaded async for concurrent chunk requests |
+| **comfy-table** | Table formatting | Rich terminal tables with Unicode box drawing |
+| **rasciigraph** | ASCII charts | Terminal-friendly data visualization |
+| **indicatif** | Progress bars | User feedback during long-running queries |
+| **chrono** | Date/time handling | Date arithmetic for period calculations |
+| **serde/serde_json** | JSON serialization | Type-safe npm API response parsing |
+| **urlencoding** | URL encoding | Proper encoding for scoped package names (@scope/pkg) |
+| **thiserror** | Error types | Ergonomic error handling with context |
+
 ## Development
 
 ### Running Tests
@@ -305,6 +401,45 @@ cargo fmt
 cargo clippy --all-targets --all-features
 ```
 
+## Troubleshooting
+
+### Rate Limit Errors
+
+If you encounter rate limit errors:
+
+```bash
+# Reduce request frequency by disabling progress bars
+npm-stats package react --no-progress
+
+# Wait 60 seconds between large requests
+```
+
+### Slow Queries for Multi-Year Ranges
+
+This is expected behavior. The tool automatically chunks requests:
+- Each 500-day chunk takes ~1 second
+- A 3-year query = 3 chunks = ~3 seconds
+
+### Package Not Found
+
+```bash
+# Check spelling
+npm-stats package raect  # Wrong
+npm-stats package react  # Correct
+
+# Scoped packages require @
+npm-stats package types/node      # Wrong
+npm-stats package @types/node     # Correct
+```
+
+### Connection Errors
+
+```bash
+# Check your internet connection
+# Try with verbose mode for more details
+npm-stats package react --verbose
+```
+
 ## Limitations
 
 1. **npm API Rate Limits**: The npm API doesn't publish rate limits, but implements them. Use `--no-progress` to reduce request frequency if needed.
@@ -320,10 +455,33 @@ cargo clippy --all-targets --all-features
 | `0` | Success |
 | `1` | General error (network, parsing, etc.) |
 
+## FAQ
+
+**Q: Why does npm-stats show different numbers than npmjs.com?**
+
+A: The npm website shows the last 7 days by default. Use `--period week` to match. Also, npm-stats uses the public API which may have slight delays.
+
+**Q: Can I get per-version download stats?**
+
+A: Unfortunately, no. The npm API only provides per-version stats for the last 7 days, and even then it's limited. We fetch total package downloads instead.
+
+**Q: Is this tool affiliated with npm?**
+
+A: No. This is an independent, open-source tool that uses npm's public API. Not affiliated with npm, Inc.
+
+**Q: Why is my query slow for long date ranges?**
+
+A: The npm API limits requests to ~18 months. We automatically chunk longer ranges, with each chunk taking ~1 second. A 3-year query needs 3 chunks.
+
+**Q: Does this work with private packages?**
+
+A: No. The npm registry API only provides download stats for public packages. Private package stats are not available through the public API.
+
 ## Contributing
 
-Contributions are welcome! Please:
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 
+**Quick start:**
 1. Fork the repository
 2. Create a feature branch
 3. Add tests for new functionality

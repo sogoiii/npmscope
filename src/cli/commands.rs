@@ -1,3 +1,5 @@
+//! Command execution handlers.
+
 use crate::cli::args::{Commands, OutputFormat, Period};
 use crate::error::Result;
 use crate::models::DateRange;
@@ -8,6 +10,9 @@ use futures::stream::{self, StreamExt};
 use reqwest::Client;
 use tracing::info;
 
+/// Execute a CLI command with the given options.
+///
+/// Dispatches to the appropriate handler based on the command variant.
 pub async fn execute(
     command: Commands,
     format: OutputFormat,

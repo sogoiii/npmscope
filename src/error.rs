@@ -1,33 +1,50 @@
+//! Error types for npm-stats.
+//!
+//! Uses [`thiserror`] for ergonomic error definitions with automatic
+//! `Display` and `Error` trait implementations.
+
 use thiserror::Error;
 
+/// A specialized Result type for npm-stats operations.
 pub type Result<T> = std::result::Result<T, NpmStatsError>;
 
+/// Errors that can occur when using npm-stats.
 #[derive(Error, Debug)]
 pub enum NpmStatsError {
+    /// Network error, timeout, or connection failure when contacting npm API.
     #[error("HTTP request failed: {0}")]
     Http(#[from] reqwest::Error),
 
+    /// npm API returned 404. Package may be unpublished or misspelled.
     #[error("Package '{0}' not found")]
     PackageNotFound(String),
 
+    /// npm API returned 429. Wait the specified seconds before retrying.
     #[error("Rate limited by npm, retry after {0} seconds")]
     RateLimited(u64),
 
+    /// Start date is after end date, or dates are malformed.
     #[error("Invalid date range: {0}")]
     InvalidDateRange(String),
 
+    /// npm API returned malformed JSON, possibly due to API changes.
     #[error("JSON parsing error: {0}")]
     JsonParse(#[from] serde_json::Error),
 
+    /// File system error when writing CSV output.
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
 
+    /// Invalid configuration value provided.
     #[error("Configuration error: {0}")]
     Config(String),
 
+    /// Error during CSV serialization.
     #[error("CSV error: {0}")]
     Csv(#[from] csv::Error),
 
+    /// Package exists but has no download data for the requested period.
+    /// Common for newly published or very old date ranges.
     #[error("No download data available for package '{0}' in the requested date range")]
     NoDataAvailable(String),
 }
