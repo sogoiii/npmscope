@@ -39,9 +39,6 @@ comfy-table = "7"
 csv = "1"
 rasciigraph = "0.3"
 
-# URL encoding
-urlencoding = "2"
-
 # Progress bars
 indicatif = "0.18"
 
