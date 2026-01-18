@@ -1,3 +1,31 @@
+//! # npm-stats
+//!
+//! A fast CLI tool for querying npm package download statistics.
+//!
+//! ## Features
+//!
+//! - Query download statistics from the npm registry API
+//! - Automatic chunking for date ranges exceeding npm's 18-month limit
+//! - Multiple output formats: table, JSON, CSV
+//! - ASCII chart visualization
+//! - Package comparison support
+//!
+//! ## Example
+//!
+//! ```no_run
+//! use npm_stats::{NpmClient, DateRange};
+//!
+//! # async fn example() -> npm_stats::Result<()> {
+//! let client = NpmClient::new();
+//! let stats = client.get_downloads("react", DateRange::last_week()).await?;
+//! println!("Total downloads: {}", stats.total_downloads);
+//! # Ok(())
+//! # }
+//! ```
+
+// Warn on missing documentation for public items
+#![warn(missing_docs)]
+
 // Pedantic lint exceptions - these are intentional design choices for this CLI:
 // - similar_names: npm_client vs npms_client are legitimately different APIs
 // - excessive_bools: CLI flags are naturally boolean

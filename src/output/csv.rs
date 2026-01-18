@@ -1,7 +1,10 @@
+//! CSV output formatter.
+
 use crate::error::Result;
 use crate::models::DownloadStats;
 use csv::Writer;
 
+/// Format download statistics as CSV with date and download columns.
 pub fn format_csv(stats: &DownloadStats) -> Result<String> {
     let mut wtr = Writer::from_writer(vec![]);
 
@@ -19,6 +22,7 @@ pub fn format_csv(stats: &DownloadStats) -> Result<String> {
     Ok(data)
 }
 
+/// Format comparison statistics as CSV with summary columns.
 pub fn format_csv_comparison(all_stats: &[DownloadStats]) -> Result<String> {
     let mut wtr = Writer::from_writer(vec![]);
 

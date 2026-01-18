@@ -1,57 +1,84 @@
+//! Client for the npms.io API (package search and popularity data).
+
 use crate::error::{NpmStatsError, Result};
 use reqwest::Client;
 use serde::Deserialize;
 use tracing::debug;
 
+/// Base URL for the npms.io API.
 const NPMS_API_BASE: &str = "https://api.npms.io/v2";
 
+/// HTTP client for the npms.io search API.
 pub struct NpmsClient {
     client: Client,
     base_url: String,
 }
 
+/// Response from npms.io search endpoint.
 #[derive(Debug, Deserialize)]
 pub struct NpmsSearchResponse {
+    /// List of package results.
     pub results: Vec<NpmsPackageResult>,
+    /// Total number of matching packages.
     pub total: usize,
 }
 
+/// A single package result from npms.io search.
 #[derive(Debug, Deserialize)]
 pub struct NpmsPackageResult {
+    /// Package metadata.
     pub package: NpmsPackage,
+    /// Quality/popularity scores.
     pub score: NpmsScore,
 }
 
+/// Package metadata from npms.io.
 #[derive(Debug, Deserialize)]
 pub struct NpmsPackage {
+    /// Package name.
     pub name: String,
+    /// Latest version.
     pub version: String,
+    /// Package description.
     pub description: Option<String>,
+    /// Related URLs.
     pub links: NpmsLinks,
 }
 
+/// URLs associated with a package.
 #[derive(Debug, Deserialize)]
 pub struct NpmsLinks {
+    /// npm registry page URL.
     pub npm: Option<String>,
+    /// Homepage URL.
     pub homepage: Option<String>,
+    /// Repository URL (e.g., GitHub).
     pub repository: Option<String>,
 }
 
+/// Package quality scores from npms.io.
 #[derive(Debug, Deserialize)]
 pub struct NpmsScore {
+    /// Combined final score (0.0 - 1.0).
     #[serde(rename = "final")]
     pub final_score: f64,
+    /// Individual score components.
     pub detail: NpmsScoreDetail,
 }
 
+/// Detailed score breakdown from npms.io.
 #[derive(Debug, Deserialize)]
 pub struct NpmsScoreDetail {
+    /// Code quality score (0.0 - 1.0).
     pub quality: f64,
+    /// Download popularity score (0.0 - 1.0).
     pub popularity: f64,
+    /// Maintenance activity score (0.0 - 1.0).
     pub maintenance: f64,
 }
 
 impl NpmsClient {
+    /// Create a new npms.io client with the given HTTP client.
     pub fn new(client: Client) -> Self {
         Self {
             client,
@@ -59,12 +86,13 @@ impl NpmsClient {
         }
     }
 
+    /// Override the base URL (useful for testing).
     pub fn with_base_url(mut self, url: String) -> Self {
         self.base_url = url;
         self
     }
 
-    /// Get top N packages by popularity
+    /// Get top N packages by popularity.
     /// Uses npms.io weighted search with popularity=1.0
     pub async fn get_top_packages(&self, limit: usize) -> Result<Vec<NpmsPackageResult>> {
         let limit = limit.min(250); // npms.io max size
@@ -101,8 +129,10 @@ mod tests {
 
     #[test]
     fn test_limit_capped_at_250() {
-        // Verify the limit logic
-        assert_eq!(500_usize.min(250), 250);
+        // Verify the limit capping logic used in get_top_packages
+        let requested = 500_usize;
+        let max = 250_usize;
+        assert_eq!(requested.min(max), 250);
     }
 
     #[tokio::test]
