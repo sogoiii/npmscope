@@ -1,5 +1,5 @@
 use clap::Parser;
-use npm_stats::cli::{execute, Cli};
+use npm_stats::cli::{execute, Cli, OutputConfig};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 #[tokio::main]
@@ -22,7 +22,13 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     // Execute command
-    if let Err(e) = execute(cli.command, cli.format, cli.chart, cli.no_color, cli.no_progress, cli.pretty).await {
+    let config = OutputConfig {
+        format: cli.format,
+        chart: cli.chart,
+        no_progress: cli.no_progress,
+        pretty: cli.pretty,
+    };
+    if let Err(e) = execute(cli.command, config).await {
         eprintln!("Error: {e}");
         std::process::exit(1);
     }
