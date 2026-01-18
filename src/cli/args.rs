@@ -1,6 +1,9 @@
+//! CLI argument definitions using clap derive macros.
+
 use chrono::NaiveDate;
 use clap::{Parser, Subcommand, ValueEnum};
 
+/// CLI argument parser.
 #[derive(Parser, Debug)]
 #[command(
     name = "npm-stats",
@@ -8,6 +11,7 @@ use clap::{Parser, Subcommand, ValueEnum};
     about = "CLI for querying npm package download statistics",
     long_about = None
 )]
+#[allow(missing_docs)] // Fields have clap help attrs
 pub struct Cli {
     #[command(subcommand)]
     pub command: Commands,
@@ -33,7 +37,9 @@ pub struct Cli {
     pub pretty: bool,
 }
 
+/// CLI subcommands.
 #[derive(Subcommand, Debug)]
+#[allow(missing_docs)] // Variants have help attrs
 pub enum Commands {
     /// Get download statistics for a package
     Package {
@@ -87,17 +93,23 @@ pub enum Commands {
     Config,
 }
 
+/// Time period presets.
 #[derive(Debug, Clone, Copy, ValueEnum)]
+#[allow(missing_docs)] // Variants have help attrs
 pub enum Period {
+    /// Last 7 days.
     #[value(name = "week")]
     LastWeek,
+    /// Last 30 days.
     #[value(name = "month")]
     LastMonth,
+    /// Last 365 days.
     #[value(name = "year")]
     LastYear,
 }
 
 impl Period {
+    /// Convert to concrete [`DateRange`](crate::models::DateRange).
     pub fn to_date_range(self) -> crate::models::DateRange {
         use crate::models::DateRange;
         match self {
@@ -108,10 +120,15 @@ impl Period {
     }
 }
 
+/// Output format options.
 #[derive(Debug, Clone, Copy, ValueEnum)]
+#[allow(missing_docs)] // Variants have help attrs
 pub enum OutputFormat {
+    /// Terminal table with Unicode borders.
     Table,
+    /// JSON (use `--pretty` for formatted output).
     Json,
+    /// CSV for spreadsheet import.
     Csv,
 }
 

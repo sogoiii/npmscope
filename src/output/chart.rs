@@ -1,3 +1,5 @@
+//! ASCII chart output formatter.
+
 use crate::models::DownloadStats;
 use super::format_number;
 use rasciigraph::{plot, Config};
@@ -6,6 +8,7 @@ use std::fmt::Write;
 const CHART_HEIGHT: usize = 15;
 const MAX_CHART_WIDTH: usize = 80;
 
+/// Format download statistics as an ASCII line chart.
 pub fn format_chart(stats: &DownloadStats) -> String {
     if stats.daily_downloads.is_empty() {
         return "No data available for chart".to_string();

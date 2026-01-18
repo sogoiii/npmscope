@@ -1,7 +1,10 @@
+//! Terminal table output formatter.
+
 use crate::models::DownloadStats;
 use super::format_number;
 use comfy_table::{modifiers::UTF8_ROUND_CORNERS, presets::UTF8_FULL, Cell, Table};
 
+/// Format download statistics as a terminal table.
 pub fn format_table(stats: &DownloadStats) -> String {
     let mut table = Table::new();
     table
@@ -35,6 +38,7 @@ pub fn format_table(stats: &DownloadStats) -> String {
     table.to_string()
 }
 
+/// Format comparison statistics as a terminal table.
 pub fn format_table_comparison(all_stats: &[DownloadStats]) -> String {
     let mut table = Table::new();
     table

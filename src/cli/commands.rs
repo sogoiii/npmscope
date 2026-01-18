@@ -1,3 +1,5 @@
+//! Command execution handlers.
+
 use crate::cli::args::{Commands, OutputFormat, Period};
 use crate::error::Result;
 use crate::models::{DateRange, DownloadStats};
@@ -9,10 +11,15 @@ use reqwest::Client;
 use tracing::info;
 
 /// Configuration for output formatting.
+#[allow(missing_docs)] // Fields are self-descriptive
 pub struct OutputConfig {
+    /// Output format (table, JSON, CSV).
     pub format: OutputFormat,
+    /// Whether to display ASCII chart.
     pub chart: bool,
+    /// Whether to hide progress bars.
     pub no_progress: bool,
+    /// Whether to pretty-print JSON output.
     pub pretty: bool,
 }
 
@@ -47,6 +54,9 @@ async fn fetch_packages_parallel(
     stats
 }
 
+/// Execute a CLI command with the given options.
+///
+/// Dispatches to the appropriate handler based on the command variant.
 pub async fn execute(command: Commands, config: OutputConfig) -> Result<()> {
     match command {
         Commands::Package {

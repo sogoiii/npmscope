@@ -1,8 +1,10 @@
+//! JSON output formatter.
+
 use crate::error::Result;
 use crate::models::DownloadStats;
 use serde::Serialize;
 
-/// Summary stats for comparison output (matches table columns)
+/// Summary stats for comparison output (matches table columns).
 #[derive(Serialize)]
 struct ComparisonSummary<'a> {
     package: &'a str,
@@ -28,6 +30,7 @@ impl<'a> From<&'a DownloadStats> for ComparisonSummary<'a> {
     }
 }
 
+/// Format download statistics as JSON.
 pub fn format_json(stats: &DownloadStats, pretty: bool) -> Result<String> {
     if pretty {
         Ok(serde_json::to_string_pretty(stats)?)
@@ -36,6 +39,7 @@ pub fn format_json(stats: &DownloadStats, pretty: bool) -> Result<String> {
     }
 }
 
+/// Format comparison statistics as JSON array of summaries.
 pub fn format_json_comparison(all_stats: &[DownloadStats], pretty: bool) -> Result<String> {
     let summaries: Vec<ComparisonSummary> = all_stats.iter().map(ComparisonSummary::from).collect();
     if pretty {

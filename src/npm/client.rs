@@ -1,3 +1,5 @@
+//! HTTP client for the npm registry downloads API.
+
 use crate::error::{NpmStatsError, Result};
 use crate::models::{DateRange, DailyDownload, DownloadStats};
 use crate::npm::types::NpmRangeResponse;
@@ -6,9 +8,32 @@ use indicatif::{ProgressBar, ProgressStyle};
 use reqwest::Client;
 use tracing::debug;
 
+/// Base URL for the npm registry downloads API.
 const NPM_API_BASE: &str = "https://api.npmjs.org";
-const MAX_CHUNK_DAYS: i64 = 500; // Under npm's 549-day silent truncation limit
 
+/// Maximum days per API request to avoid npm's silent truncation.
+///
+/// The npm API silently truncates responses for date ranges exceeding ~549 days
+/// (approximately 18 months). We use 500 days as a safe buffer to avoid edge
+/// cases with leap years and timezone boundaries.
+const MAX_CHUNK_DAYS: i64 = 500;
+
+/// HTTP client for the npm registry downloads API.
+///
+/// Handles automatic chunking for large date ranges, URL encoding for scoped
+/// packages, and progress reporting for multi-chunk requests.
+///
+/// # Example
+///
+/// ```no_run
+/// use npm_stats::{NpmClient, DateRange};
+///
+/// # async fn example() -> npm_stats::Result<()> {
+/// let client = NpmClient::new().with_progress(false);
+/// let stats = client.get_downloads("react", DateRange::last_week()).await?;
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Clone)]
 pub struct NpmClient {
     client: Client,
@@ -17,6 +42,7 @@ pub struct NpmClient {
 }
 
 impl NpmClient {
+    /// Create a new client with default settings.
     pub fn new() -> Self {
         let client = Client::builder()
             .timeout(std::time::Duration::from_secs(30))
@@ -31,6 +57,7 @@ impl NpmClient {
         }
     }
 
+    /// Create a client using an existing reqwest Client.
     pub fn with_client(client: Client) -> Self {
         Self {
             client,
@@ -39,17 +66,19 @@ impl NpmClient {
         }
     }
 
+    /// Override the base URL (useful for testing).
     pub fn with_base_url(mut self, url: String) -> Self {
         self.base_url = url;
         self
     }
 
+    /// Enable or disable progress bar display.
     pub fn with_progress(mut self, show: bool) -> Self {
         self.show_progress = show;
         self
     }
 
-    /// Get download statistics for a package
+    /// Get download statistics for a package.
     pub async fn get_downloads(
         &self,
         package: &str,
