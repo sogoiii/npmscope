@@ -24,10 +24,6 @@ pub struct Cli {
     #[arg(long, short = 'c', global = true)]
     pub chart: bool,
 
-    /// Disable colored output
-    #[arg(long, global = true)]
-    pub no_color: bool,
-
     /// Disable progress bars
     #[arg(long, global = true)]
     pub no_progress: bool,

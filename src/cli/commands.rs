@@ -2,7 +2,7 @@
 
 use crate::cli::args::{Commands, OutputFormat, Period};
 use crate::error::Result;
-use crate::models::DateRange;
+use crate::models::{DateRange, DownloadStats};
 use crate::npm::{NpmClient, NpmsClient};
 use crate::output;
 use chrono::NaiveDate;
@@ -10,90 +10,26 @@ use futures::stream::{self, StreamExt};
 use reqwest::Client;
 use tracing::info;
 
-/// Execute a CLI command with the given options.
-///
-/// Dispatches to the appropriate handler based on the command variant.
-pub async fn execute(
-    command: Commands,
-    format: OutputFormat,
-    chart: bool,
-    no_color: bool,
-    no_progress: bool,
-    pretty: bool,
-) -> Result<()> {
-    match command {
-        Commands::Package {
-            package,
-            period,
-            start,
-            end,
-        } => {
-            let range = resolve_date_range(period, start, end)?;
-            execute_package(&package, range, format, chart, no_color, no_progress, pretty).await
-        }
-        Commands::Compare {
-            packages,
-            period,
-            start,
-            end,
-        } => {
-            let range = resolve_date_range(period, start, end)?;
-            execute_compare(&packages, range, format, no_color, no_progress, pretty).await
-        }
-        Commands::Top { n, period } => {
-            let range = period.to_date_range();
-            execute_top(n, range, format, no_color, no_progress, pretty).await
-        }
-        Commands::Config => {
-            execute_config();
-            Ok(())
-        }
-    }
+/// Configuration for output formatting.
+#[allow(missing_docs)] // Fields are self-descriptive
+pub struct OutputConfig {
+    /// Output format (table, JSON, CSV).
+    pub format: OutputFormat,
+    /// Whether to display ASCII chart.
+    pub chart: bool,
+    /// Whether to hide progress bars.
+    pub no_progress: bool,
+    /// Whether to pretty-print JSON output.
+    pub pretty: bool,
 }
 
-async fn execute_package(
-    package: &str,
-    range: DateRange,
-    format: OutputFormat,
-    chart: bool,
-    _no_color: bool,
-    no_progress: bool,
-    pretty: bool,
-) -> Result<()> {
-    info!("Fetching stats for package: {}", package);
-
-    let client = NpmClient::new().with_progress(!no_progress);
-    let stats = client.get_downloads(package, range).await?;
-
-    // Show chart if requested
-    if chart {
-        println!("{}", output::format_chart(&stats));
-        return Ok(());
-    }
-
-    let output = match format {
-        OutputFormat::Table => output::format_table(&stats),
-        OutputFormat::Json => output::format_json(&stats, pretty)?,
-        OutputFormat::Csv => output::format_csv(&stats)?,
-    };
-
-    println!("{output}");
-    Ok(())
-}
-
-async fn execute_compare(
+/// Fetch download stats for multiple packages in parallel with bounded concurrency.
+/// Returns only successful results; errors are logged to stderr.
+async fn fetch_packages_parallel(
+    client: &NpmClient,
     packages: &[String],
     range: DateRange,
-    format: OutputFormat,
-    _no_color: bool,
-    no_progress: bool,
-    pretty: bool,
-) -> Result<()> {
-    info!("Comparing {} packages", packages.len());
-
-    let client = NpmClient::new().with_progress(!no_progress);
-
-    // Fetch packages in parallel with bounded concurrency (max 10 concurrent)
+) -> Vec<DownloadStats> {
     let futures = packages.iter().map(|package| {
         let pkg = package.clone();
         let client = client.clone();
@@ -108,22 +44,89 @@ async fn execute_compare(
         .collect()
         .await;
 
-    // Collect successful results, log errors
-    let mut all_stats = Vec::with_capacity(packages.len());
+    let mut stats = Vec::with_capacity(packages.len());
     for result in results {
         match result {
-            Ok(stats) => all_stats.push(stats),
+            Ok(s) => stats.push(s),
             Err(e) => eprintln!("Warning: Failed to fetch package - {}", e),
         }
     }
+    stats
+}
+
+/// Execute a CLI command with the given options.
+///
+/// Dispatches to the appropriate handler based on the command variant.
+pub async fn execute(command: Commands, config: OutputConfig) -> Result<()> {
+    match command {
+        Commands::Package {
+            package,
+            period,
+            start,
+            end,
+        } => {
+            let range = resolve_date_range(period, start, end)?;
+            execute_package(&package, range, &config).await
+        }
+        Commands::Compare {
+            packages,
+            period,
+            start,
+            end,
+        } => {
+            let range = resolve_date_range(period, start, end)?;
+            execute_compare(&packages, range, &config).await
+        }
+        Commands::Top { n, period } => {
+            let range = period.to_date_range();
+            execute_top(n, range, &config).await
+        }
+        Commands::Config => {
+            execute_config();
+            Ok(())
+        }
+    }
+}
+
+async fn execute_package(package: &str, range: DateRange, config: &OutputConfig) -> Result<()> {
+    info!("Fetching stats for package: {}", package);
+
+    let client = NpmClient::new().with_progress(!config.no_progress);
+    let stats = client.get_downloads(package, range).await?;
+
+    // Show chart if requested
+    if config.chart {
+        println!("{}", output::format_chart(&stats));
+        return Ok(());
+    }
+
+    let output = match config.format {
+        OutputFormat::Table => output::format_table(&stats),
+        OutputFormat::Json => output::format_json(&stats, config.pretty)?,
+        OutputFormat::Csv => output::format_csv(&stats)?,
+    };
+
+    println!("{output}");
+    Ok(())
+}
+
+async fn execute_compare(
+    packages: &[String],
+    range: DateRange,
+    config: &OutputConfig,
+) -> Result<()> {
+    info!("Comparing {} packages", packages.len());
+
+    let client = NpmClient::new().with_progress(!config.no_progress);
+    let all_stats = fetch_packages_parallel(&client, packages, range).await;
 
     if all_stats.is_empty() {
         return Err(crate::error::NpmStatsError::NoDataAvailable("all packages".to_string()));
     }
 
-    let output = match format {
+    let output = match config.format {
         OutputFormat::Table => output::format_table_comparison(&all_stats),
-        OutputFormat::Json => output::format_json_comparison(&all_stats, pretty)?,
+        OutputFormat::Json => output::format_json_comparison(&all_stats, config.pretty)?,
         OutputFormat::Csv => output::format_csv_comparison(&all_stats)?,
     };
 
@@ -131,14 +134,7 @@ async fn execute_compare(
     Ok(())
 }
 
-async fn execute_top(
-    n: usize,
-    range: DateRange,
-    format: OutputFormat,
-    _no_color: bool,
-    no_progress: bool,
-    pretty: bool,
-) -> Result<()> {
+async fn execute_top(n: usize, range: DateRange, config: &OutputConfig) -> Result<()> {
     info!("Fetching top {} packages", n);
 
     // Get top packages from npms.io
@@ -155,32 +151,10 @@ async fn execute_top(
         return Ok(());
     }
 
-    // Fetch download stats for each package in parallel (sharing the same HTTP client)
-    let npm_client = NpmClient::with_client(http_client).with_progress(!no_progress);
-
-    // Fetch packages in parallel with bounded concurrency (max 10 concurrent)
-    let futures = top_packages.iter().take(n).map(|pkg_result| {
-        let pkg_name = pkg_result.package.name.clone();
-        let npm_client = npm_client.clone();
-        async move {
-            info!("Fetching stats for: {}", pkg_name);
-            npm_client.get_downloads(&pkg_name, range).await
-        }
-    });
-
-    let results: Vec<_> = stream::iter(futures)
-        .buffer_unordered(10)
-        .collect()
-        .await;
-
-    // Collect successful results, log errors
-    let mut all_stats = Vec::with_capacity(n);
-    for result in results {
-        match result {
-            Ok(stats) => all_stats.push(stats),
-            Err(e) => eprintln!("Warning: Failed to fetch package - {}", e),
-        }
-    }
+    // Extract package names and fetch download stats in parallel
+    let package_names: Vec<String> = top_packages.iter().take(n).map(|p| p.package.name.clone()).collect();
+    let npm_client = NpmClient::with_client(http_client).with_progress(!config.no_progress);
+    let mut all_stats = fetch_packages_parallel(&npm_client, &package_names, range).await;
 
     if all_stats.is_empty() {
         println!("No download stats available");
@@ -190,9 +164,9 @@ async fn execute_top(
     // Sort by total downloads (descending)
     all_stats.sort_by(|a, b| b.total_downloads.cmp(&a.total_downloads));
 
-    let output = match format {
+    let output = match config.format {
         OutputFormat::Table => output::format_table_comparison(&all_stats),
-        OutputFormat::Json => output::format_json_comparison(&all_stats, pretty)?,
+        OutputFormat::Json => output::format_json_comparison(&all_stats, config.pretty)?,
         OutputFormat::Csv => output::format_csv_comparison(&all_stats)?,
     };
 

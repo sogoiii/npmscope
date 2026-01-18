@@ -1,13 +1,14 @@
 /// Format a number with thousand separators (e.g., 1000 -> "1,000")
 pub fn format_number(n: u64) -> String {
-    n.to_string()
-        .as_bytes()
-        .rchunks(3)
-        .rev()
-        .map(std::str::from_utf8)
-        .collect::<Result<Vec<&str>, _>>()
-        .expect("u64 string conversion produced invalid UTF-8 - this should never happen")
-        .join(",")
+    let s = n.to_string();
+    let mut result = String::with_capacity(s.len() + s.len() / 3);
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
+            result.push(',');
+        }
+        result.push(c);
+    }
+    result
 }
 
 #[cfg(test)]
