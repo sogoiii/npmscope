@@ -31,3 +31,8 @@ coverage/
 
 # Plans (from ultrathink)
 /plans/
+
+# npm packages
+npm/**/node_modules/
+npm/platforms/*/bin/npm-stats
+npm/platforms/*/bin/npm-stats.exe

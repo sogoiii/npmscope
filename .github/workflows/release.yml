@@ -1,0 +1,233 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build ${{ matrix.npm-pkg }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            npm-pkg: darwin-arm64
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            npm-pkg: darwin-x64
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            npm-pkg: linux-x64
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            npm-pkg: linux-arm64
+            use-cross: true
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            npm-pkg: linux-x64-musl
+            use-cross: true
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-musl
+            npm-pkg: linux-arm64-musl
+            use-cross: true
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            npm-pkg: win32-x64
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install cross
+        if: matrix.use-cross
+        uses: taiki-e/install-action@cross
+
+      - name: Build (cross)
+        if: matrix.use-cross
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cross build --release --target ${{ matrix.target }}
+
+      - name: Build (native)
+        if: ${{ !matrix.use-cross }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Prepare npm package (Unix)
+        if: runner.os != 'Windows'
+        env:
+          TARGET: ${{ matrix.target }}
+          NPM_PKG: ${{ matrix.npm-pkg }}
+        run: |
+          mkdir -p dist/bin
+          cp "target/${TARGET}/release/npm-stats" dist/bin/
+          cp "npm/platforms/${NPM_PKG}/package.json" dist/
+
+      - name: Prepare npm package (Windows)
+        if: runner.os == 'Windows'
+        env:
+          TARGET: ${{ matrix.target }}
+          NPM_PKG: ${{ matrix.npm-pkg }}
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/bin
+          Copy-Item "target/$env:TARGET/release/npm-stats.exe" dist/bin/
+          Copy-Item "npm/platforms/$env:NPM_PKG/package.json" dist/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.npm-pkg }}
+          path: dist/
+
+  publish:
+    name: Publish to npm
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Extract version from tag
+        id: version
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          # Strip 'v' prefix from tag (v0.1.0 -> 0.1.0)
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          # Check if pre-release (contains hyphen: v0.1.0-rc.1)
+          if [[ "$VERSION" == *-* ]]; then
+            echo "IS_PRERELEASE=true" >> "$GITHUB_OUTPUT"
+            echo "NPM_TAG=next" >> "$GITHUB_OUTPUT"
+          else
+            echo "IS_PRERELEASE=false" >> "$GITHUB_OUTPUT"
+            echo "NPM_TAG=latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish platform packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
+          NPM_TAG: ${{ steps.version.outputs.NPM_TAG }}
+        run: |
+          # Publish each platform package
+          for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 linux-arm64-musl linux-x64-musl win32-x64; do
+            echo "Publishing @apozo/npm-stats-${pkg}@${VERSION} (tag: ${NPM_TAG})..."
+            cd "artifacts/${pkg}"
+
+            # Update version in package.json
+            jq --arg v "$VERSION" '.version = $v' package.json > package.json.tmp && mv package.json.tmp package.json
+
+            npm publish --access public --provenance --tag "$NPM_TAG"
+            cd ../..
+          done
+
+      - name: Publish main package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
+          NPM_TAG: ${{ steps.version.outputs.NPM_TAG }}
+        run: |
+          cd npm/npm-stats
+
+          # Update version and optionalDependencies versions
+          jq --arg v "$VERSION" '
+            .version = $v |
+            .optionalDependencies |= with_entries(.value = $v)
+          ' package.json > package.json.tmp && mv package.json.tmp package.json
+
+          npm publish --access public --provenance --tag "$NPM_TAG"
+
+  github-release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Extract version info
+        id: version
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "TAG=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          if [[ "$VERSION" == *-* ]]; then
+            echo "IS_PRERELEASE=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "IS_PRERELEASE=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare release archives
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          mkdir -p release staging
+
+          # Unix platforms: create tar.gz archives
+          for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 linux-arm64-musl linux-x64-musl; do
+            ARCHIVE_NAME="npm-stats-${VERSION}-${pkg}"
+            mkdir -p "staging/${ARCHIVE_NAME}"
+
+            cp "artifacts/${pkg}/bin/npm-stats" "staging/${ARCHIVE_NAME}/"
+            cp README.md LICENSE "staging/${ARCHIVE_NAME}/"
+
+            tar -czvf "release/${ARCHIVE_NAME}.tar.gz" -C staging "${ARCHIVE_NAME}"
+            rm -rf "staging/${ARCHIVE_NAME}"
+          done
+
+          # Windows: create zip archive
+          ARCHIVE_NAME="npm-stats-${VERSION}-win32-x64"
+          mkdir -p "staging/${ARCHIVE_NAME}"
+          cp "artifacts/win32-x64/bin/npm-stats.exe" "staging/${ARCHIVE_NAME}/"
+          cp README.md LICENSE "staging/${ARCHIVE_NAME}/"
+
+          cd staging
+          zip -r "../release/${ARCHIVE_NAME}.zip" "${ARCHIVE_NAME}"
+          cd ..
+
+      - name: Generate checksums
+        run: |
+          cd release
+          sha256sum * > checksums-sha256.txt
+          cat checksums-sha256.txt
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: release/*
+          generate_release_notes: true
+          prerelease: ${{ steps.version.outputs.IS_PRERELEASE == 'true' }}

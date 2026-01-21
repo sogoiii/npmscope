@@ -401,6 +401,17 @@ cargo fmt
 cargo clippy --all-targets --all-features
 ```
 
+### Releasing
+
+```bash
+node scripts/sync-version.js 0.2.0
+git add -A && git commit -m "chore: release v0.2.0"
+git tag v0.2.0
+git push && git push --tags
+```
+
+Pushing the tag triggers CI to build all platforms and publish to npm. See [docs/RELEASING.md](docs/RELEASING.md) for details.
+
 ## Troubleshooting
 
 ### Rate Limit Errors

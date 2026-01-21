@@ -1,7 +1,7 @@
 //! ASCII chart output formatter.
 
-use crate::models::DownloadStats;
 use super::format_number;
+use crate::models::DownloadStats;
 use rasciigraph::{plot, Config};
 use std::fmt::Write;
 
@@ -221,7 +221,6 @@ fn downsample(data: &[f64], max_points: usize) -> (Vec<f64>, usize) {
 
     (result, bucket_size)
 }
-
 
 #[cfg(test)]
 mod tests {

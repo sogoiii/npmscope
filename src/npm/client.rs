@@ -1,7 +1,7 @@
 //! HTTP client for the npm registry downloads API.
 
 use crate::error::{NpmStatsError, Result};
-use crate::models::{DateRange, DailyDownload, DownloadStats};
+use crate::models::{DailyDownload, DateRange, DownloadStats};
 use crate::npm::types::NpmRangeResponse;
 use chrono::{NaiveDate, Utc};
 use indicatif::{ProgressBar, ProgressStyle};
@@ -79,11 +79,7 @@ impl NpmClient {
     }
 
     /// Get download statistics for a package.
-    pub async fn get_downloads(
-        &self,
-        package: &str,
-        range: DateRange,
-    ) -> Result<DownloadStats> {
+    pub async fn get_downloads(&self, package: &str, range: DateRange) -> Result<DownloadStats> {
         let chunks = chunk_date_range(range.start, range.end);
 
         if chunks.len() > 1 {
@@ -94,11 +90,7 @@ impl NpmClient {
         }
     }
 
-    async fn get_downloads_single(
-        &self,
-        package: &str,
-        range: DateRange,
-    ) -> Result<DownloadStats> {
+    async fn get_downloads_single(&self, package: &str, range: DateRange) -> Result<DownloadStats> {
         let encoded_package = encode_package_name(package);
         let url = format!(
             "{}/downloads/range/{}/{}",
@@ -124,7 +116,7 @@ impl NpmClient {
         // Ensure success
         if !response.status().is_success() {
             return Err(NpmStatsError::Http(
-                response.error_for_status().unwrap_err()
+                response.error_for_status().unwrap_err(),
             ));
         }
 
@@ -142,8 +134,12 @@ impl NpmClient {
             let pb = ProgressBar::new(chunks.len() as u64);
             pb.set_style(
                 ProgressStyle::default_bar()
-                    .template("{spinner:.green} [{bar:40.cyan/blue}] {pos}/{len} Fetching chunks...")
-                    .expect("Progress bar template is invalid - this is a bug in the template string")
+                    .template(
+                        "{spinner:.green} [{bar:40.cyan/blue}] {pos}/{len} Fetching chunks...",
+                    )
+                    .expect(
+                        "Progress bar template is invalid - this is a bug in the template string",
+                    )
                     .progress_chars("#>-"),
             );
             Some(pb)
@@ -214,10 +210,7 @@ fn chunk_date_range(start: NaiveDate, end: NaiveDate) -> Vec<DateRange> {
     let mut current = start;
 
     while current < end {
-        let chunk_end = std::cmp::min(
-            current + chrono::Duration::days(MAX_CHUNK_DAYS),
-            end,
-        );
+        let chunk_end = std::cmp::min(current + chrono::Duration::days(MAX_CHUNK_DAYS), end);
         chunks.push(DateRange {
             start: current,
             end: chunk_end,
@@ -318,11 +311,7 @@ mod tests {
 
         for chunk in chunks {
             let days = chunk.days();
-            assert!(
-                days <= 549,
-                "Chunk exceeded npm API limit: {} days",
-                days
-            );
+            assert!(days <= 549, "Chunk exceeded npm API limit: {} days", days);
         }
     }
 
@@ -543,10 +532,7 @@ mod http_tests {
 
         Mock::given(method("GET"))
             .and(path_regex(r"/downloads/range/.*/rate-limited-pkg"))
-            .respond_with(
-                ResponseTemplate::new(429)
-                    .insert_header("retry-after", "120"),
-            )
+            .respond_with(ResponseTemplate::new(429).insert_header("retry-after", "120"))
             .mount(&mock_server)
             .await;
 
