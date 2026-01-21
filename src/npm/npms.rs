@@ -100,10 +100,7 @@ impl NpmsClient {
         // Search for "javascript" to get broad popular packages
         // npms.io ranks by quality, popularity, and maintenance combined
         // We fetch actual download stats and re-sort by downloads
-        let url = format!(
-            "{}/search?q=javascript&size={}",
-            self.base_url, limit
-        );
+        let url = format!("{}/search?q=javascript&size={}", self.base_url, limit);
 
         debug!("Fetching top packages: {}", url);
 
@@ -111,7 +108,7 @@ impl NpmsClient {
 
         if !response.status().is_success() {
             return Err(NpmStatsError::Http(
-                response.error_for_status().unwrap_err()
+                response.error_for_status().unwrap_err(),
             ));
         }
 
@@ -251,7 +248,8 @@ mod tests {
     #[test]
     fn test_npms_client_with_base_url() {
         let http_client = Client::new();
-        let npms_client = NpmsClient::new(http_client).with_base_url("https://custom.api".to_string());
+        let npms_client =
+            NpmsClient::new(http_client).with_base_url("https://custom.api".to_string());
         assert_eq!(npms_client.base_url, "https://custom.api");
     }
 

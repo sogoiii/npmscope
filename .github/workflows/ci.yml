@@ -82,24 +82,16 @@ jobs:
 
       - name: Build (cross)
         if: matrix.use-cross
-        env:
-          TARGET: ${{ matrix.target }}
-        run: cross build --release --target "$TARGET"
+        run: cross build --release --target ${{ matrix.target }}
 
       - name: Build (native)
         if: ${{ !matrix.use-cross }}
-        env:
-          TARGET: ${{ matrix.target }}
-        run: cargo build --release --target "$TARGET"
+        run: cargo build --release --target ${{ matrix.target }}
 
       - name: Smoke test (Unix)
         if: ${{ !matrix.use-cross && runner.os != 'Windows' }}
-        env:
-          TARGET: ${{ matrix.target }}
-        run: ./target/$TARGET/release/npm-stats --version
+        run: ./target/${{ matrix.target }}/release/npm-stats --version
 
       - name: Smoke test (Windows)
         if: runner.os == 'Windows'
-        env:
-          TARGET: ${{ matrix.target }}
-        run: .\target\$env:TARGET\release\npm-stats.exe --version
+        run: .\target\${{ matrix.target }}\release\npm-stats.exe --version

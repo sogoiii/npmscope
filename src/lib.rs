@@ -25,7 +25,6 @@
 
 // Warn on missing documentation for public items
 #![warn(missing_docs)]
-
 // Pedantic lint exceptions - these are intentional design choices for this CLI:
 // - similar_names: npm_client vs npms_client are legitimately different APIs
 // - excessive_bools: CLI flags are naturally boolean
@@ -51,5 +50,5 @@ pub mod npm;
 pub mod output;
 
 pub use error::{NpmStatsError, Result};
-pub use models::{DateRange, DailyDownload, DownloadStats};
+pub use models::{DailyDownload, DateRange, DownloadStats};
 pub use npm::NpmClient;

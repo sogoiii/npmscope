@@ -39,10 +39,7 @@ async fn fetch_packages_parallel(
         }
     });
 
-    let results: Vec<_> = stream::iter(futures)
-        .buffer_unordered(10)
-        .collect()
-        .await;
+    let results: Vec<_> = stream::iter(futures).buffer_unordered(10).collect().await;
 
     let mut stats = Vec::with_capacity(packages.len());
     for result in results {
@@ -121,7 +118,9 @@ async fn execute_compare(
     let all_stats = fetch_packages_parallel(&client, packages, range).await;
 
     if all_stats.is_empty() {
-        return Err(crate::error::NpmStatsError::NoDataAvailable("all packages".to_string()));
+        return Err(crate::error::NpmStatsError::NoDataAvailable(
+            "all packages".to_string(),
+        ));
     }
 
     let output = match config.format {
@@ -152,7 +151,11 @@ async fn execute_top(n: usize, range: DateRange, config: &OutputConfig) -> Resul
     }
 
     // Extract package names and fetch download stats in parallel
-    let package_names: Vec<String> = top_packages.iter().take(n).map(|p| p.package.name.clone()).collect();
+    let package_names: Vec<String> = top_packages
+        .iter()
+        .take(n)
+        .map(|p| p.package.name.clone())
+        .collect();
     let npm_client = NpmClient::with_client(http_client).with_progress(!config.no_progress);
     let mut all_stats = fetch_packages_parallel(&npm_client, &package_names, range).await;
 

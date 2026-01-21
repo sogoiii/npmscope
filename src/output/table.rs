@@ -1,7 +1,7 @@
 //! Terminal table output formatter.
 
-use crate::models::DownloadStats;
 use super::format_number;
+use crate::models::DownloadStats;
 use comfy_table::{modifiers::UTF8_ROUND_CORNERS, presets::UTF8_FULL, Cell, Table};
 
 /// Format download statistics as a terminal table.

@@ -60,13 +60,13 @@ jobs:
         if: matrix.use-cross
         env:
           TARGET: ${{ matrix.target }}
-        run: cross build --release --target "$TARGET"
+        run: cross build --release --target ${{ matrix.target }}
 
       - name: Build (native)
         if: ${{ !matrix.use-cross }}
         env:
           TARGET: ${{ matrix.target }}
-        run: cargo build --release --target "$TARGET"
+        run: cargo build --release --target ${{ matrix.target }}
 
       - name: Prepare npm package (Unix)
         if: runner.os != 'Windows'
