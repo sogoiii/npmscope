@@ -1,0 +1,13 @@
+{
+  "name": "@apozo/npm-stats-win32-x64",
+  "version": "0.1.0",
+  "description": "npm-stats binary for Windows x64",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/npm-stats"
+  },
+  "os": ["win32"],
+  "cpu": ["x64"],
+  "files": ["bin"]
+}

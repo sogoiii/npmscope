@@ -1,0 +1,13 @@
+{
+  "name": "@apozo/npm-stats-linux-arm64",
+  "version": "0.1.0",
+  "description": "npm-stats binary for Linux ARM64 (glibc)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/npm-stats"
+  },
+  "os": ["linux"],
+  "cpu": ["arm64"],
+  "files": ["bin"]
+}
