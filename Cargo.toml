@@ -1,15 +1,15 @@
 [package]
-name = "npm-stats"
-version = "0.1.0"
+name = "npmscope"
+version = "0.1.0-beta.1"
 edition = "2021"
-authors = ["npm-stats contributors"]
+authors = ["Angello Pozo"]
 license = "MIT"
 description = "CLI for querying npm package download statistics"
-repository = "https://github.com/yourusername/npm-stats"
+repository = "https://github.com/sogoiii/npmscope"
 readme = "README.md"
 
 [[bin]]
-name = "npm-stats"
+name = "npmscope"
 path = "src/main.rs"
 
 [dependencies]

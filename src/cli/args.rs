@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 /// CLI argument parser.
 #[derive(Parser, Debug)]
 #[command(
-    name = "npm-stats",
+    name = "npmscope",
     version,
     about = "CLI for querying npm package download statistics",
     long_about = None
@@ -162,26 +162,26 @@ mod tests {
     #[test]
     fn test_ma_flag_with_values() {
         // --ma flag with comma-separated values placed after subcommand
-        let cli = Cli::parse_from(["npm-stats", "package", "react", "--ma", "7,30"]);
+        let cli = Cli::parse_from(["npmscope", "package", "react", "--ma", "7,30"]);
         assert_eq!(cli.ma, Some(vec![7, 30]));
     }
 
     #[test]
     fn test_ma_flag_without_values_defaults_to_7() {
         // --ma without value defaults to 7-day window
-        let cli = Cli::parse_from(["npm-stats", "package", "react", "--ma"]);
+        let cli = Cli::parse_from(["npmscope", "package", "react", "--ma"]);
         assert_eq!(cli.ma, Some(vec![7]));
     }
 
     #[test]
     fn test_ma_flag_single_value() {
-        let cli = Cli::parse_from(["npm-stats", "package", "react", "--ma", "14"]);
+        let cli = Cli::parse_from(["npmscope", "package", "react", "--ma", "14"]);
         assert_eq!(cli.ma, Some(vec![14]));
     }
 
     #[test]
     fn test_ma_flag_not_set() {
-        let cli = Cli::parse_from(["npm-stats", "package", "react"]);
+        let cli = Cli::parse_from(["npmscope", "package", "react"]);
         assert!(cli.ma.is_none());
     }
 }

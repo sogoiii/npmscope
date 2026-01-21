@@ -1,6 +1,6 @@
-# Contributing to npm-stats
+# Contributing to npmscope
 
-Thank you for your interest in contributing to npm-stats! We welcome contributions from everyone.
+Thank you for your interest in contributing to npmscope! We welcome contributions from everyone.
 
 ## Development Setup
 
@@ -12,8 +12,8 @@ Thank you for your interest in contributing to npm-stats! We welcome contributio
 
 1. **Fork and clone the repository**
    ```bash
-   git clone https://github.com/yourusername/npm-stats.git
-   cd npm-stats
+   git clone https://github.com/sogoiii/npmscope.git
+   cd npmscope
    ```
 
 2. **Build the project**

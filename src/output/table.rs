@@ -45,7 +45,13 @@ pub fn format_table(stats: &DownloadStats) -> String {
                 // Trend row
                 if let Some(trend) = ma_result.trend_percent() {
                     let trend_label = format!("{}-day MA Trend", ma_result.window);
-                    let arrow = if trend > 0.0 { "↑" } else if trend < 0.0 { "↓" } else { "—" };
+                    let arrow = if trend > 0.0 {
+                        "↑"
+                    } else if trend < 0.0 {
+                        "↓"
+                    } else {
+                        "—"
+                    };
                     let trend_str = format!("{} {:.1}%", arrow, trend.abs());
                     table.add_row(vec![&trend_label, &trend_str]);
                 }
@@ -109,7 +115,13 @@ pub fn format_table_comparison(all_stats: &[DownloadStats]) -> String {
                 }
 
                 if let Some(trend) = ma.trend_percent() {
-                    let arrow = if trend > 0.0 { "↑" } else if trend < 0.0 { "↓" } else { "—" };
+                    let arrow = if trend > 0.0 {
+                        "↑"
+                    } else if trend < 0.0 {
+                        "↓"
+                    } else {
+                        "—"
+                    };
                     row.push(Cell::new(format!("{}{:.1}%", arrow, trend.abs())));
                 } else {
                     row.push(Cell::new("—"));

@@ -1,14 +1,14 @@
 {
-  "name": "@apozo/npm-stats",
-  "version": "0.1.0",
+  "name": "npmscope",
+  "version": "0.1.0-beta.1",
   "description": "CLI for querying npm package download statistics",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/npm-stats"
+    "url": "https://github.com/sogoiii/npmscope"
   },
   "bin": {
-    "npm-stats": "bin/npm-stats"
+    "npmscope": "bin/npmscope"
   },
   "main": "lib/index.js",
   "files": [
@@ -16,13 +16,13 @@
     "lib"
   ],
   "optionalDependencies": {
-    "@apozo/npm-stats-darwin-arm64": "0.1.0",
-    "@apozo/npm-stats-darwin-x64": "0.1.0",
-    "@apozo/npm-stats-linux-arm64": "0.1.0",
-    "@apozo/npm-stats-linux-x64": "0.1.0",
-    "@apozo/npm-stats-linux-arm64-musl": "0.1.0",
-    "@apozo/npm-stats-linux-x64-musl": "0.1.0",
-    "@apozo/npm-stats-win32-x64": "0.1.0"
+    "npmscope-darwin-arm64": "0.1.0-beta.1",
+    "npmscope-darwin-x64": "0.1.0-beta.1",
+    "npmscope-linux-arm64": "0.1.0-beta.1",
+    "npmscope-linux-x64": "0.1.0-beta.1",
+    "npmscope-linux-arm64-musl": "0.1.0-beta.1",
+    "npmscope-linux-x64-musl": "0.1.0-beta.1",
+    "npmscope-win32-x64": "0.1.0-beta.1"
   },
   "os": [
     "darwin",

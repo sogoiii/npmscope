@@ -95,7 +95,8 @@ async fn execute_package(package: &str, range: DateRange, config: &OutputConfig)
 
     // Calculate MA if requested
     if let Some(ref windows) = config.ma_windows {
-        let ma_results = crate::analytics::calculate_moving_averages(&stats.daily_downloads, windows)?;
+        let ma_results =
+            crate::analytics::calculate_moving_averages(&stats.daily_downloads, windows)?;
         stats.moving_averages = Some(ma_results);
     }
 
@@ -134,7 +135,8 @@ async fn execute_compare(
     // Calculate MA if requested
     if let Some(ref windows) = config.ma_windows {
         for stats in &mut all_stats {
-            let ma_results = crate::analytics::calculate_moving_averages(&stats.daily_downloads, windows)?;
+            let ma_results =
+                crate::analytics::calculate_moving_averages(&stats.daily_downloads, windows)?;
             stats.moving_averages = Some(ma_results);
         }
     }
@@ -155,14 +157,14 @@ async fn execute_top(n: usize, range: DateRange, config: &OutputConfig) -> Resul
     // Validate MA not used with Top
     if config.ma_windows.is_some() {
         return Err(crate::error::NpmStatsError::InvalidMovingAverage(
-            "Moving averages require daily data (not available for Top command)".to_string()
+            "Moving averages require daily data (not available for Top command)".to_string(),
         ));
     }
 
     // Get top packages from npms.io
     let http_client = Client::builder()
         .timeout(std::time::Duration::from_secs(30))
-        .user_agent(format!("npm-stats-cli/{}", env!("CARGO_PKG_VERSION")))
+        .user_agent(format!("npmscope/{}", env!("CARGO_PKG_VERSION")))
         .build()
         .expect("Failed to create HTTP client");
     let npms_client = NpmsClient::new(http_client.clone());
@@ -201,7 +203,7 @@ async fn execute_top(n: usize, range: DateRange, config: &OutputConfig) -> Resul
 }
 
 fn execute_config() {
-    println!("npm-stats configuration:");
+    println!("npmscope configuration:");
     println!("  Version: {}", env!("CARGO_PKG_VERSION"));
     println!("  npm API: https://api.npmjs.org");
     println!("  Max chunk size: 500 days");

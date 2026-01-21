@@ -1,10 +1,10 @@
-# Releasing npm-stats
+# Releasing npmscope
 
 ## Overview
 
 Releases are automated via GitHub Actions. Pushing a git tag (`v*`) triggers:
 1. Cross-compilation for 7 platforms
-2. Publishing to npm (`@apozo/npm-stats` + platform packages)
+2. Publishing to npm (`npmscope` + platform packages)
 3. GitHub Release with downloadable binaries
 
 ## Quick Reference
@@ -41,7 +41,7 @@ node scripts/sync-version.js 0.2.0
 
 This updates:
 - `Cargo.toml` → `version = "0.2.0"`
-- `npm/npm-stats/package.json` → version + optionalDependencies
+- `npm/npmscope/package.json` → version + optionalDependencies
 - All `npm/platforms/*/package.json` → version
 
 ### 3. Commit Version Bump
@@ -79,34 +79,34 @@ Check GitHub Actions for build status. The workflow:
 cargo build --release
 
 # Copy binary to your platform (macOS ARM64 example)
-cp target/release/npm-stats npm/platforms/darwin-arm64/bin/
+cp target/release/npmscope npm/platforms/darwin-arm64/bin/
 
 # Link packages (one-time setup)
 cd npm/platforms/darwin-arm64 && npm link
-cd npm/npm-stats && npm link @apozo/npm-stats-darwin-arm64 && npm link
+cd npm/npmscope && npm link npmscope-darwin-arm64 && npm link
 
 # Test
-npm-stats --version
-npm-stats package react --no-progress
+npmscope --version
+npmscope package react --no-progress
 ```
 
 ## Supported Platforms
 
 | Platform | npm Package | Rust Target |
 |----------|-------------|-------------|
-| macOS ARM64 | `@apozo/npm-stats-darwin-arm64` | `aarch64-apple-darwin` |
-| macOS x64 | `@apozo/npm-stats-darwin-x64` | `x86_64-apple-darwin` |
-| Linux x64 | `@apozo/npm-stats-linux-x64` | `x86_64-unknown-linux-gnu` |
-| Linux ARM64 | `@apozo/npm-stats-linux-arm64` | `aarch64-unknown-linux-gnu` |
-| Linux x64 musl | `@apozo/npm-stats-linux-x64-musl` | `x86_64-unknown-linux-musl` |
-| Linux ARM64 musl | `@apozo/npm-stats-linux-arm64-musl` | `aarch64-unknown-linux-musl` |
-| Windows x64 | `@apozo/npm-stats-win32-x64` | `x86_64-pc-windows-msvc` |
+| macOS ARM64 | `npmscope-darwin-arm64` | `aarch64-apple-darwin` |
+| macOS x64 | `npmscope-darwin-x64` | `x86_64-apple-darwin` |
+| Linux x64 | `npmscope-linux-x64` | `x86_64-unknown-linux-gnu` |
+| Linux ARM64 | `npmscope-linux-arm64` | `aarch64-unknown-linux-gnu` |
+| Linux x64 musl | `npmscope-linux-x64-musl` | `x86_64-unknown-linux-musl` |
+| Linux ARM64 musl | `npmscope-linux-arm64-musl` | `aarch64-unknown-linux-musl` |
+| Windows x64 | `npmscope-win32-x64` | `x86_64-pc-windows-msvc` |
 
 ## Prerequisites
 
 Before first release:
 
-1. **npm account** with access to `@apozo` scope
+1. **npm account** with publish access to `npmscope` packages
 2. **NPM_TOKEN** secret in GitHub repo settings
 3. Code pushed to GitHub
 
@@ -128,7 +128,7 @@ Check the specific platform that failed. Common issues:
 ### npm publish fails
 
 - Check `NPM_TOKEN` secret is valid
-- Verify you have publish access to `@apozo` scope
+- Verify you have publish access to `npmscope` packages
 - Platform packages must publish before main package
 
 ### Version mismatch

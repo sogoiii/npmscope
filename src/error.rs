@@ -1,14 +1,14 @@
-//! Error types for npm-stats.
+//! Error types for npmscope.
 //!
 //! Uses [`thiserror`] for ergonomic error definitions with automatic
 //! `Display` and `Error` trait implementations.
 
 use thiserror::Error;
 
-/// A specialized Result type for npm-stats operations.
+/// A specialized Result type for npmscope operations.
 pub type Result<T> = std::result::Result<T, NpmStatsError>;
 
-/// Errors that can occur when using npm-stats.
+/// Errors that can occur when using npmscope.
 #[derive(Error, Debug)]
 pub enum NpmStatsError {
     /// Network error, timeout, or connection failure when contacting npm API.

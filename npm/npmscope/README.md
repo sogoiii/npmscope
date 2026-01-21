@@ -1,46 +1,46 @@
-# @apozo/npm-stats
+# npmscope
 
 CLI for querying npm package download statistics.
 
 ## Installation
 
 ```bash
-npm install -g @apozo/npm-stats
+npm install -g npmscope
 ```
 
 Or run directly with npx:
 
 ```bash
-npx @apozo/npm-stats package react
+npx npmscope package react
 ```
 
 ## Usage
 
 ```bash
 # Get download stats for a package
-npm-stats package react
+npmscope package react
 
 # Get stats for multiple packages
-npm-stats package react vue angular
+npmscope package react vue angular
 
 # Get stats for a specific time period
-npm-stats package react --period last-month
+npmscope package react --period last-month
 
 # Output as JSON
-npm-stats package react --format json
+npmscope package react --format json
 
 # Output as CSV
-npm-stats package react --format csv
+npmscope package react --format csv
 
 # Show ASCII chart
-npm-stats package react --chart
+npmscope package react --chart
 ```
 
 ## Commands
 
-- `npm-stats package <name>` - Get download statistics for a package
-- `npm-stats --help` - Show help
-- `npm-stats --version` - Show version
+- `npmscope package <name>` - Get download statistics for a package
+- `npmscope --help` - Show help
+- `npmscope --version` - Show version
 
 ## Supported Platforms
 

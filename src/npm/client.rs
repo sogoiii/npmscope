@@ -26,9 +26,9 @@ const MAX_CHUNK_DAYS: i64 = 500;
 /// # Example
 ///
 /// ```no_run
-/// use npm_stats::{NpmClient, DateRange};
+/// use npmscope::{NpmClient, DateRange};
 ///
-/// # async fn example() -> npm_stats::Result<()> {
+/// # async fn example() -> npmscope::Result<()> {
 /// let client = NpmClient::new().with_progress(false);
 /// let stats = client.get_downloads("react", DateRange::last_week()).await?;
 /// # Ok(())
@@ -46,7 +46,7 @@ impl NpmClient {
     pub fn new() -> Self {
         let client = Client::builder()
             .timeout(std::time::Duration::from_secs(30))
-            .user_agent(format!("npm-stats-cli/{}", env!("CARGO_PKG_VERSION")))
+            .user_agent(format!("npmscope/{}", env!("CARGO_PKG_VERSION")))
             .build()
             .expect("Failed to create HTTP client");
 

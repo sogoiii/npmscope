@@ -1,4 +1,4 @@
-//! # npm-stats
+//! # npmscope
 //!
 //! A fast CLI tool for querying npm package download statistics.
 //!
@@ -13,9 +13,9 @@
 //! ## Example
 //!
 //! ```no_run
-//! use npm_stats::{NpmClient, DateRange};
+//! use npmscope::{NpmClient, DateRange};
 //!
-//! # async fn example() -> npm_stats::Result<()> {
+//! # async fn example() -> npmscope::Result<()> {
 //! let client = NpmClient::new();
 //! let stats = client.get_downloads("react", DateRange::last_week()).await?;
 //! println!("Total downloads: {}", stats.total_downloads);

@@ -96,10 +96,7 @@ mod tests {
         let result = calculate_sma(&data, 1);
 
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("at least 2 days"));
+        assert!(result.unwrap_err().to_string().contains("at least 2 days"));
     }
 
     #[test]

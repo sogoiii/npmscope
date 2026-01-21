@@ -90,8 +90,8 @@ jobs:
 
       - name: Smoke test (Unix)
         if: ${{ !matrix.use-cross && runner.os != 'Windows' }}
-        run: ./target/${{ matrix.target }}/release/npm-stats --version
+        run: ./target/${{ matrix.target }}/release/npmscope --version
 
       - name: Smoke test (Windows)
         if: runner.os == 'Windows'
-        run: .\target\${{ matrix.target }}\release\npm-stats.exe --version
+        run: .\target\${{ matrix.target }}\release\npmscope.exe --version

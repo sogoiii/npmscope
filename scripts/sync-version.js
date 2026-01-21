@@ -34,7 +34,7 @@ fs.writeFileSync(cargoPath, cargoContent);
 console.log(`Updated: Cargo.toml -> ${VERSION}`);
 
 // Update main npm package
-const mainPkgPath = path.join(ROOT, 'npm/npm-stats/package.json');
+const mainPkgPath = path.join(ROOT, 'npm/npmscope/package.json');
 const mainPkg = JSON.parse(fs.readFileSync(mainPkgPath, 'utf8'));
 mainPkg.version = VERSION;
 // Update optionalDependencies versions
@@ -42,7 +42,7 @@ for (const dep of Object.keys(mainPkg.optionalDependencies || {})) {
   mainPkg.optionalDependencies[dep] = VERSION;
 }
 fs.writeFileSync(mainPkgPath, JSON.stringify(mainPkg, null, 2) + '\n');
-console.log(`Updated: npm/npm-stats/package.json -> ${VERSION}`);
+console.log(`Updated: npm/npmscope/package.json -> ${VERSION}`);
 
 // Update platform packages
 const platforms = [

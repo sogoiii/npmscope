@@ -1,13 +1,19 @@
 {
-  "name": "@apozo/npm-stats-linux-x64-musl",
-  "version": "0.1.0",
-  "description": "npm-stats binary for Linux x64 (musl/Alpine)",
+  "name": "npmscope-linux-x64-musl",
+  "version": "0.1.0-beta.1",
+  "description": "npmscope binary for Linux x64 (musl/Alpine)",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/npm-stats"
+    "url": "https://github.com/sogoiii/npmscope"
   },
-  "os": ["linux"],
-  "cpu": ["x64"],
-  "files": ["bin"]
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "files": [
+    "bin"
+  ]
 }

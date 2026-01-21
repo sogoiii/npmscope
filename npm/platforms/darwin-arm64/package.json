@@ -1,13 +1,19 @@
 {
-  "name": "@apozo/npm-stats-darwin-arm64",
-  "version": "0.1.0",
-  "description": "npm-stats binary for macOS ARM64 (Apple Silicon)",
+  "name": "npmscope-darwin-arm64",
+  "version": "0.1.0-beta.1",
+  "description": "npmscope binary for macOS ARM64 (Apple Silicon)",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/npm-stats"
+    "url": "https://github.com/sogoiii/npmscope"
   },
-  "os": ["darwin"],
-  "cpu": ["arm64"],
-  "files": ["bin"]
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "files": [
+    "bin"
+  ]
 }

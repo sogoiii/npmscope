@@ -34,5 +34,6 @@ coverage/
 
 # npm packages
 npm/**/node_modules/
-npm/platforms/*/bin/npm-stats
-npm/platforms/*/bin/npm-stats.exe
+npm/**/package-lock.json
+npm/platforms/*/bin/npmscope
+npm/platforms/*/bin/npmscope.exe

@@ -1,5 +1,5 @@
 use clap::Parser;
-use npm_stats::cli::{execute, Cli, OutputConfig};
+use npmscope::cli::{execute, Cli, OutputConfig};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 #[tokio::main]
@@ -8,9 +8,9 @@ async fn main() -> anyhow::Result<()> {
 
     // Initialize tracing
     let env_filter = if cli.verbose {
-        "npm_stats=debug,info"
+        "npmscope=debug,info"
     } else {
-        "npm_stats=warn"
+        "npmscope=warn"
     };
 
     tracing_subscriber::registry()

@@ -78,7 +78,13 @@ pub fn format_chart(stats: &DownloadStats) -> String {
             if let Some(latest) = ma_result.latest() {
                 let _ = write!(output, "\n\nLatest MA: {}", format_number(latest as u64));
                 if let Some(trend) = ma_result.trend_percent() {
-                    let arrow = if trend > 0.0 { "↑" } else if trend < 0.0 { "↓" } else { "—" };
+                    let arrow = if trend > 0.0 {
+                        "↑"
+                    } else if trend < 0.0 {
+                        "↓"
+                    } else {
+                        "—"
+                    };
                     let _ = writeln!(output, " | Trend: {}{:.1}%", arrow, trend.abs());
                 } else {
                     output.push('\n');

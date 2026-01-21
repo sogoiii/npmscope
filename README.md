@@ -1,4 +1,4 @@
-# npm-stats
+# npmscope
 
 <p align="center">
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
@@ -9,9 +9,9 @@
 
 ## Overview
 
-`npm-stats` is a Rust-based command-line tool that provides download statistics for npm packages. It queries the npm registry API directly and supports multiple output formats, with automatic chunking for historical data beyond npm's 18-month API limit.
+`npmscope` is a Rust-based command-line tool that provides download statistics for npm packages. It queries the npm registry API directly and supports multiple output formats, with automatic chunking for historical data beyond npm's 18-month API limit.
 
-## Why npm-stats?
+## Why npmscope?
 
 **Problem:** Existing npm download stats tools are either slow (Node.js-based), limited to 18 months of data, or require complicated setups.
 
@@ -25,7 +25,7 @@
 
 ### Comparison with Alternatives
 
-| Feature | npm-stats | npm-stat.com | bundlephobia |
+| Feature | npmscope | npm-stat.com | bundlephobia |
 |---------|-----------|--------------|--------------|
 | **Language** | Rust | Web | Web |
 | **Speed** | Sub-second | Network-dependent | Network-dependent |
@@ -55,19 +55,19 @@
 If you have Rust installed:
 
 ```bash
-cargo install npm-stats
+cargo install npmscope
 ```
 
 ### Pre-built Binaries
 
-Download the latest release from [GitHub Releases](https://github.com/yourusername/npm-stats/releases).
+Download the latest release from [GitHub Releases](https://github.com/sogoiii/npmscope/releases).
 
 | Platform | Architecture | Download |
 |----------|-------------|----------|
-| Linux | x86_64 | `npm-stats-linux-x86_64.tar.gz` |
-| macOS | x86_64 | `npm-stats-darwin-x86_64.tar.gz` |
-| macOS | ARM64 (Apple Silicon) | `npm-stats-darwin-aarch64.tar.gz` |
-| Windows | x86_64 | `npm-stats-windows-x86_64.zip` |
+| Linux | x86_64 | `npmscope-linux-x86_64.tar.gz` |
+| macOS | x86_64 | `npmscope-darwin-x86_64.tar.gz` |
+| macOS | ARM64 (Apple Silicon) | `npmscope-darwin-aarch64.tar.gz` |
+| Windows | x86_64 | `npmscope-windows-x86_64.zip` |
 
 ### Package Managers
 
@@ -76,7 +76,7 @@ Download the latest release from [GitHub Releases](https://github.com/youruserna
 
 ```bash
 # Coming soon
-brew install npm-stats
+brew install npmscope
 ```
 </details>
 
@@ -85,7 +85,7 @@ brew install npm-stats
 
 ```bash
 # Coming soon
-scoop install npm-stats
+scoop install npmscope
 ```
 </details>
 
@@ -94,17 +94,17 @@ scoop install npm-stats
 
 ```bash
 # Coming soon
-choco install npm-stats
+choco install npmscope
 ```
 </details>
 
 ### Build from Source
 
 ```bash
-git clone https://github.com/yourusername/npm-stats
-cd npm-stats
+git clone https://github.com/sogoiii/npmscope
+cd npmscope
 cargo build --release
-./target/release/npm-stats --help
+./target/release/npmscope --help
 ```
 
 ## Usage
@@ -112,7 +112,7 @@ cargo build --release
 ### Basic Syntax
 
 ```bash
-npm-stats <COMMAND> [OPTIONS]
+npmscope <COMMAND> [OPTIONS]
 ```
 
 ### Commands
@@ -149,7 +149,7 @@ npm-stats <COMMAND> [OPTIONS]
 
 ```bash
 # Default: last week, table output
-npm-stats package react
+npmscope package react
 
 # Output:
 # ╭─────────────────┬──────────────────────────╮
@@ -170,13 +170,13 @@ npm-stats package react
 ### Scoped Packages
 
 ```bash
-npm-stats package @types/node --period month
+npmscope package @types/node --period month
 ```
 
 ### Compare Packages
 
 ```bash
-npm-stats compare react vue svelte --period week
+npmscope compare react vue svelte --period week
 
 # Output:
 # ╭─────────┬─────────────────┬───────────────┬──────╮
@@ -196,10 +196,10 @@ npm-stats compare react vue svelte --period week
 
 ```bash
 # Compact JSON (default)
-npm-stats package axios -o json --no-progress
+npmscope package axios -o json --no-progress
 
 # Pretty-printed JSON (formatted)
-npm-stats package axios -o json --pretty --no-progress
+npmscope package axios -o json --pretty --no-progress
 
 # Output:
 # {
@@ -220,7 +220,7 @@ npm-stats package axios -o json --pretty --no-progress
 #### CSV Output
 
 ```bash
-npm-stats package axios -o csv --no-progress
+npmscope package axios -o csv --no-progress
 
 # Output:
 # date,downloads
@@ -232,7 +232,7 @@ npm-stats package axios -o csv --no-progress
 ### ASCII Chart Visualization
 
 ```bash
-npm-stats package react --chart --no-progress
+npmscope package react --chart --no-progress
 
 # Output:
 # Downloads for 'react' (2026-01-10 to 2026-01-17)
@@ -250,10 +250,10 @@ Get the top most downloaded packages:
 
 ```bash
 # Top 10 (default)
-npm-stats top
+npmscope top
 
 # Top 5
-npm-stats top 5 --no-progress
+npmscope top 5 --no-progress
 
 # Output:
 # ╭──────────────────────────────────────┬─────────────────┬───────────────┬──────╮
@@ -267,7 +267,7 @@ npm-stats top 5 --no-progress
 # ╰──────────────────────────────────────┴─────────────────┴───────────────┴──────╯
 
 # With different time period
-npm-stats top 10 --period month
+npmscope top 10 --period month
 ```
 
 **Note**: The `top` command queries npms.io for popular packages, then fetches actual download statistics from npm API and sorts by download count.
@@ -276,10 +276,10 @@ npm-stats top 10 --period month
 
 ```bash
 # Specific period
-npm-stats package react --period year
+npmscope package react --period year
 
 # Custom date range
-npm-stats package react --start 2023-01-01 --end 2025-01-01
+npmscope package react --start 2023-01-01 --end 2025-01-01
 ```
 
 ### Historical Data (>500 days)
@@ -288,7 +288,7 @@ The tool automatically chunks requests for date ranges exceeding 500 days to wor
 
 ```bash
 # This will automatically split into multiple API requests
-npm-stats package react --start 2020-01-01 --end 2025-01-01
+npmscope package react --start 2020-01-01 --end 2025-01-01
 ```
 
 ## How It Works
@@ -420,7 +420,7 @@ If you encounter rate limit errors:
 
 ```bash
 # Reduce request frequency by disabling progress bars
-npm-stats package react --no-progress
+npmscope package react --no-progress
 
 # Wait 60 seconds between large requests
 ```
@@ -435,12 +435,12 @@ This is expected behavior. The tool automatically chunks requests:
 
 ```bash
 # Check spelling
-npm-stats package raect  # Wrong
-npm-stats package react  # Correct
+npmscope package raect  # Wrong
+npmscope package react  # Correct
 
 # Scoped packages require @
-npm-stats package types/node      # Wrong
-npm-stats package @types/node     # Correct
+npmscope package types/node      # Wrong
+npmscope package @types/node     # Correct
 ```
 
 ### Connection Errors
@@ -448,7 +448,7 @@ npm-stats package @types/node     # Correct
 ```bash
 # Check your internet connection
 # Try with verbose mode for more details
-npm-stats package react --verbose
+npmscope package react --verbose
 ```
 
 ## Limitations
@@ -468,9 +468,9 @@ npm-stats package react --verbose
 
 ## FAQ
 
-**Q: Why does npm-stats show different numbers than npmjs.com?**
+**Q: Why does npmscope show different numbers than npmjs.com?**
 
-A: The npm website shows the last 7 days by default. Use `--period week` to match. Also, npm-stats uses the public API which may have slight delays.
+A: The npm website shows the last 7 days by default. Use `--period week` to match. Also, npmscope uses the public API which may have slight delays.
 
 **Q: Can I get per-version download stats?**
 
@@ -505,7 +505,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 ## Acknowledgments
 
-- Inspired by [TanStack's blog post](https://tanstack.com/blog/npm-stats-the-right-way) on npm API limitations
+- Inspired by [TanStack's blog post](https://tanstack.com/blog/npmscope-the-right-way) on npm API limitations
 - Built with Rust's amazing async ecosystem
 
 ## Changelog

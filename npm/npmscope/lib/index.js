@@ -19,17 +19,17 @@ function getBinaryPath() {
     }
   }
 
-  const pkgName = `@apozo/npm-stats-${platform}-${arch}${variant}`;
+  const pkgName = `npmscope-${platform}-${arch}${variant}`;
 
   try {
     const pkgPath = path.dirname(require.resolve(`${pkgName}/package.json`));
-    return path.join(pkgPath, 'bin', `npm-stats${suffix}`);
+    return path.join(pkgPath, 'bin', `npmscope${suffix}`);
   } catch (e) {
     const supported = ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'linux-arm64-musl', 'linux-x64-musl', 'win32-x64'];
     throw new Error(
       `Unsupported platform: ${platform}-${arch}${variant}\n` +
       `Supported: ${supported.join(', ')}\n` +
-      `Try: npm install @apozo/npm-stats-${platform}-${arch}\n` +
+      `Try: npm install npmscope-${platform}-${arch}\n` +
       `Original error: ${e.message}`
     );
   }

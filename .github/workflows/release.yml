@@ -75,7 +75,7 @@ jobs:
           NPM_PKG: ${{ matrix.npm-pkg }}
         run: |
           mkdir -p dist/bin
-          cp "target/${TARGET}/release/npm-stats" dist/bin/
+          cp "target/${TARGET}/release/npmscope" dist/bin/
           cp "npm/platforms/${NPM_PKG}/package.json" dist/
 
       - name: Prepare npm package (Windows)
@@ -86,7 +86,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/bin
-          Copy-Item "target/$env:TARGET/release/npm-stats.exe" dist/bin/
+          Copy-Item "target/$env:TARGET/release/npmscope.exe" dist/bin/
           Copy-Item "npm/platforms/$env:NPM_PKG/package.json" dist/
 
       - name: Upload artifact
@@ -139,7 +139,7 @@ jobs:
         run: |
           # Publish each platform package
           for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 linux-arm64-musl linux-x64-musl win32-x64; do
-            echo "Publishing @apozo/npm-stats-${pkg}@${VERSION} (tag: ${NPM_TAG})..."
+            echo "Publishing npmscope-${pkg}@${VERSION} (tag: ${NPM_TAG})..."
             cd "artifacts/${pkg}"
 
             # Update version in package.json
@@ -155,7 +155,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.VERSION }}
           NPM_TAG: ${{ steps.version.outputs.NPM_TAG }}
         run: |
-          cd npm/npm-stats
+          cd npm/npmscope
 
           # Update version and optionalDependencies versions
           jq --arg v "$VERSION" '
@@ -199,10 +199,10 @@ jobs:
 
           # Unix platforms: create tar.gz archives
           for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 linux-arm64-musl linux-x64-musl; do
-            ARCHIVE_NAME="npm-stats-${VERSION}-${pkg}"
+            ARCHIVE_NAME="npmscope-${VERSION}-${pkg}"
             mkdir -p "staging/${ARCHIVE_NAME}"
 
-            cp "artifacts/${pkg}/bin/npm-stats" "staging/${ARCHIVE_NAME}/"
+            cp "artifacts/${pkg}/bin/npmscope" "staging/${ARCHIVE_NAME}/"
             cp README.md LICENSE "staging/${ARCHIVE_NAME}/"
 
             tar -czvf "release/${ARCHIVE_NAME}.tar.gz" -C staging "${ARCHIVE_NAME}"
@@ -210,9 +210,9 @@ jobs:
           done
 
           # Windows: create zip archive
-          ARCHIVE_NAME="npm-stats-${VERSION}-win32-x64"
+          ARCHIVE_NAME="npmscope-${VERSION}-win32-x64"
           mkdir -p "staging/${ARCHIVE_NAME}"
-          cp "artifacts/win32-x64/bin/npm-stats.exe" "staging/${ARCHIVE_NAME}/"
+          cp "artifacts/win32-x64/bin/npmscope.exe" "staging/${ARCHIVE_NAME}/"
           cp README.md LICENSE "staging/${ARCHIVE_NAME}/"
 
           cd staging

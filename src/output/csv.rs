@@ -24,7 +24,9 @@ pub fn format_csv(stats: &DownloadStats) -> Result<String> {
         // MA values (empty if truncated)
         if let Some(ref mas) = stats.moving_averages {
             for ma in mas {
-                let ma_value = ma.values.iter()
+                let ma_value = ma
+                    .values
+                    .iter()
                     .find(|p| p.date == daily.date)
                     .map(|p| p.value.to_string())
                     .unwrap_or_default(); // Empty string for truncated days
