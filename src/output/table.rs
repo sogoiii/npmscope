@@ -35,6 +35,24 @@ pub fn format_table(stats: &DownloadStats) -> String {
     // Number of days with data
     table.add_row(vec!["Days", &days.to_string()]);
 
+    // MA rows (if present)
+    if let Some(ref mas) = stats.moving_averages {
+        for ma_result in mas {
+            if let Some(latest) = ma_result.latest() {
+                let label = format!("{}-day MA", ma_result.window);
+                table.add_row(vec![&label, &format_number(latest as u64)]);
+
+                // Trend row
+                if let Some(trend) = ma_result.trend_percent() {
+                    let trend_label = format!("{}-day MA Trend", ma_result.window);
+                    let arrow = if trend > 0.0 { "↑" } else if trend < 0.0 { "↓" } else { "—" };
+                    let trend_str = format!("{} {:.1}%", arrow, trend.abs());
+                    table.add_row(vec![&trend_label, &trend_str]);
+                }
+            }
+        }
+    }
+
     table.to_string()
 }
 
@@ -43,9 +61,29 @@ pub fn format_table_comparison(all_stats: &[DownloadStats]) -> String {
     let mut table = Table::new();
     table
         .load_preset(UTF8_FULL)
-        .apply_modifier(UTF8_ROUND_CORNERS)
-        .set_header(vec!["Package", "Total Downloads", "Daily Average", "Days"]);
+        .apply_modifier(UTF8_ROUND_CORNERS);
 
+    // Dynamic header based on MA windows present
+    let mut headers: Vec<String> = vec![
+        "Package".to_string(),
+        "Total Downloads".to_string(),
+        "Daily Average".to_string(),
+        "Days".to_string(),
+    ];
+
+    // Detect MA windows from first package
+    if let Some(first) = all_stats.first() {
+        if let Some(ref mas) = first.moving_averages {
+            for ma in mas {
+                headers.push(format!("{}-day MA", ma.window));
+                headers.push(format!("{}-day Trend", ma.window));
+            }
+        }
+    }
+
+    table.set_header(headers);
+
+    // Rows
     for stats in all_stats {
         let days = stats.daily_downloads.len() as u64;
         let daily_avg = if days > 0 {
@@ -54,12 +92,32 @@ pub fn format_table_comparison(all_stats: &[DownloadStats]) -> String {
             0
         };
 
-        table.add_row(vec![
+        let mut row = vec![
             Cell::new(&stats.package),
             Cell::new(format_number(stats.total_downloads)),
             Cell::new(format_number(daily_avg)),
             Cell::new(days),
-        ]);
+        ];
+
+        // Add MA cells
+        if let Some(ref mas) = stats.moving_averages {
+            for ma in mas {
+                if let Some(latest) = ma.latest() {
+                    row.push(Cell::new(format_number(latest as u64)));
+                } else {
+                    row.push(Cell::new("—"));
+                }
+
+                if let Some(trend) = ma.trend_percent() {
+                    let arrow = if trend > 0.0 { "↑" } else if trend < 0.0 { "↓" } else { "—" };
+                    row.push(Cell::new(format!("{}{:.1}%", arrow, trend.abs())));
+                } else {
+                    row.push(Cell::new("—"));
+                }
+            }
+        }
+
+        table.add_row(row);
     }
 
     table.to_string()
@@ -68,7 +126,7 @@ pub fn format_table_comparison(all_stats: &[DownloadStats]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{DailyDownload, DateRange};
+    use crate::models::{DailyDownload, DateRange, MovingAveragePoint, MovingAverageResult};
     use chrono::{NaiveDate, Utc};
 
     fn mock_stats() -> DownloadStats {
@@ -90,6 +148,7 @@ mod tests {
                 },
             ],
             fetched_at: Utc::now(),
+            moving_averages: None,
         }
     }
 
@@ -122,5 +181,50 @@ mod tests {
         assert!(output.contains("vue"));
         assert!(output.contains("14,000,000"));
         assert!(output.contains("5,000,000"));
+    }
+
+    fn mock_stats_with_ma() -> DownloadStats {
+        let mut stats = mock_stats();
+        // Add 7-day MA with trend data (need >= window values for trend)
+        stats.moving_averages = Some(vec![MovingAverageResult {
+            window: 7,
+            values: (0..10)
+                .map(|i| MovingAveragePoint {
+                    date: NaiveDate::from_ymd_opt(2024, 1, 7 + i).unwrap(),
+                    value: 1_000_000.0 + (i as f64 * 10_000.0), // Increasing trend
+                })
+                .collect(),
+        }]);
+        stats
+    }
+
+    #[test]
+    fn test_format_table_with_ma_rows() {
+        let stats = mock_stats_with_ma();
+        let output = format_table(&stats);
+
+        // Should contain MA label and value
+        assert!(output.contains("7-day MA"));
+        assert!(output.contains("1,090,000")); // Latest MA value
+    }
+
+    #[test]
+    fn test_format_table_with_ma_trend() {
+        let stats = mock_stats_with_ma();
+        let output = format_table(&stats);
+
+        // Should contain trend row with arrow
+        assert!(output.contains("7-day MA Trend"));
+        assert!(output.contains("↑")); // Increasing trend
+    }
+
+    #[test]
+    fn test_format_table_comparison_with_ma_columns() {
+        let stats = mock_stats_with_ma();
+        let output = format_table_comparison(&[stats]);
+
+        // Header should include MA columns
+        assert!(output.contains("7-day MA"));
+        assert!(output.contains("7-day Trend"));
     }
 }

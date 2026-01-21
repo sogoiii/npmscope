@@ -44,6 +44,7 @@
     clippy::cast_possible_truncation
 )]
 
+pub mod analytics;
 pub mod cli;
 pub mod error;
 pub mod models;

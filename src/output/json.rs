@@ -68,6 +68,7 @@ mod tests {
                 downloads: 2_000_000,
             }],
             fetched_at: Utc::now(),
+            moving_averages: None,
         }
     }
 

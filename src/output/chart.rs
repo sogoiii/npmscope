@@ -14,6 +14,83 @@ pub fn format_chart(stats: &DownloadStats) -> String {
         return "No data available for chart".to_string();
     }
 
+    let mut output = String::new();
+
+    // If MA present, show MA chart(s) instead of raw
+    if let Some(ref mas) = stats.moving_averages {
+        for ma_result in mas {
+            let ma_values: Vec<f64> = ma_result.values.iter().map(|p| p.value).collect();
+
+            if ma_values.is_empty() {
+                let _ = writeln!(
+                    output,
+                    "\n{}-day Moving Average: No data (window too large)",
+                    ma_result.window
+                );
+                continue;
+            }
+
+            let _ = writeln!(
+                output,
+                "\n{}-day Moving Average for '{}' ({} to {})",
+                ma_result.window, stats.package, stats.period.start, stats.period.end
+            );
+
+            // Downsample if needed
+            let original_len = ma_values.len();
+            let (chart_data, bucket_info) = if ma_values.len() > MAX_CHART_WIDTH {
+                let (downsampled, bucket_size) = downsample(&ma_values, MAX_CHART_WIDTH);
+                (downsampled, Some(bucket_size))
+            } else {
+                (ma_values.clone(), None)
+            };
+
+            // Show aggregation info if downsampled
+            if let Some(bucket_size) = bucket_info {
+                let _ = writeln!(
+                    output,
+                    "({} days aggregated into {} buckets, ~{} days/bucket)",
+                    original_len,
+                    chart_data.len(),
+                    bucket_size
+                );
+            }
+            output.push('\n');
+
+            // Generate chart
+            let first_date = ma_result.values.first().map(|p| p.date).unwrap();
+            let last_date = ma_result.values.last().map(|p| p.date).unwrap();
+
+            let chart = plot(
+                chart_data,
+                Config::default()
+                    .with_height(CHART_HEIGHT as u32)
+                    .with_caption(format!(
+                        "{} to {}",
+                        first_date.format("%m/%d"),
+                        last_date.format("%m/%d")
+                    )),
+            );
+
+            output.push_str(&chart);
+
+            // MA stats
+            if let Some(latest) = ma_result.latest() {
+                let _ = write!(output, "\n\nLatest MA: {}", format_number(latest as u64));
+                if let Some(trend) = ma_result.trend_percent() {
+                    let arrow = if trend > 0.0 { "↑" } else if trend < 0.0 { "↓" } else { "—" };
+                    let _ = writeln!(output, " | Trend: {}{:.1}%", arrow, trend.abs());
+                } else {
+                    output.push('\n');
+                }
+            }
+
+            output.push('\n');
+        }
+        return output;
+    }
+
+    // Original raw downloads chart (when no MA)
     // Convert downloads to f64
     let downloads: Vec<f64> = stats
         .daily_downloads
@@ -45,7 +122,6 @@ pub fn format_chart(stats: &DownloadStats) -> String {
         .max()
         .unwrap_or(0);
 
-    let mut output = String::new();
     let _ = writeln!(
         output,
         "\nDownloads for '{}' ({} to {})",
@@ -150,7 +226,7 @@ fn downsample(data: &[f64], max_points: usize) -> (Vec<f64>, usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{DailyDownload, DateRange};
+    use crate::models::{DailyDownload, DateRange, MovingAveragePoint, MovingAverageResult};
     use chrono::{NaiveDate, Utc};
 
     fn mock_stats() -> DownloadStats {
@@ -176,6 +252,7 @@ mod tests {
                 },
             ],
             fetched_at: Utc::now(),
+            moving_averages: None,
         }
     }
 
@@ -301,11 +378,95 @@ mod tests {
                 downloads: 1000,
             }],
             fetched_at: Utc::now(),
+            moving_averages: None,
         };
 
         let output = format_chart(&stats);
         // Should calculate average correctly with single data point
         assert!(output.contains("1,000"));
         assert!(!output.is_empty());
+    }
+
+    fn mock_stats_with_ma() -> DownloadStats {
+        let mut stats = mock_stats();
+        // Add 7-day MA with enough data for trend calculation
+        stats.moving_averages = Some(vec![MovingAverageResult {
+            window: 7,
+            values: (0..14)
+                .map(|i| MovingAveragePoint {
+                    date: NaiveDate::from_ymd_opt(2024, 1, 7 + i).unwrap(),
+                    value: 2_000_000.0 + (i as f64 * 50_000.0), // Increasing trend
+                })
+                .collect(),
+        }]);
+        stats
+    }
+
+    #[test]
+    fn test_format_chart_with_ma_shows_ma_title() {
+        let stats = mock_stats_with_ma();
+        let output = format_chart(&stats);
+
+        assert!(output.contains("7-day Moving Average"));
+        assert!(output.contains("react")); // Package name
+    }
+
+    #[test]
+    fn test_format_chart_with_ma_shows_latest_value() {
+        let stats = mock_stats_with_ma();
+        let output = format_chart(&stats);
+
+        assert!(output.contains("Latest MA:"));
+    }
+
+    #[test]
+    fn test_format_chart_with_ma_shows_trend() {
+        let stats = mock_stats_with_ma();
+        let output = format_chart(&stats);
+
+        // Should show trend with arrow
+        assert!(output.contains("Trend:"));
+        assert!(output.contains("↑")); // Increasing
+    }
+
+    #[test]
+    fn test_format_chart_with_ma_empty_values() {
+        let mut stats = mock_stats();
+        stats.moving_averages = Some(vec![MovingAverageResult {
+            window: 30,
+            values: vec![], // Empty (window too large)
+        }]);
+
+        let output = format_chart(&stats);
+        assert!(output.contains("No data (window too large)"));
+    }
+
+    #[test]
+    fn test_format_chart_with_multiple_ma_windows() {
+        let mut stats = mock_stats();
+        stats.moving_averages = Some(vec![
+            MovingAverageResult {
+                window: 7,
+                values: (0..10)
+                    .map(|i| MovingAveragePoint {
+                        date: NaiveDate::from_ymd_opt(2024, 1, 7 + i).unwrap(),
+                        value: 1_000_000.0,
+                    })
+                    .collect(),
+            },
+            MovingAverageResult {
+                window: 14,
+                values: (0..10)
+                    .map(|i| MovingAveragePoint {
+                        date: NaiveDate::from_ymd_opt(2024, 1, 14 + i).unwrap(),
+                        value: 1_500_000.0,
+                    })
+                    .collect(),
+            },
+        ]);
+
+        let output = format_chart(&stats);
+        assert!(output.contains("7-day Moving Average"));
+        assert!(output.contains("14-day Moving Average"));
     }
 }

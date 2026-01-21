@@ -27,6 +27,7 @@ async fn main() -> anyhow::Result<()> {
         chart: cli.chart,
         no_progress: cli.no_progress,
         pretty: cli.pretty,
+        ma_windows: cli.ma,
     };
     if let Err(e) = execute(cli.command, config).await {
         eprintln!("Error: {e}");
