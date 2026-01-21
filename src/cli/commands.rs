@@ -21,6 +21,8 @@ pub struct OutputConfig {
     pub no_progress: bool,
     /// Whether to pretty-print JSON output.
     pub pretty: bool,
+    /// Moving average windows to calculate.
+    pub ma_windows: Option<Vec<usize>>,
 }
 
 /// Fetch download stats for multiple packages in parallel with bounded concurrency.
@@ -92,7 +94,13 @@ async fn execute_package(package: &str, range: DateRange, config: &OutputConfig)
     info!("Fetching stats for package: {}", package);
 
     let client = NpmClient::new().with_progress(!config.no_progress);
-    let stats = client.get_downloads(package, range).await?;
+    let mut stats = client.get_downloads(package, range).await?;
+
+    // Calculate MA if requested
+    if let Some(ref windows) = config.ma_windows {
+        let ma_results = crate::analytics::calculate_moving_averages(&stats.daily_downloads, windows)?;
+        stats.moving_averages = Some(ma_results);
+    }
 
     // Show chart if requested
     if config.chart {
@@ -118,10 +126,18 @@ async fn execute_compare(
     info!("Comparing {} packages", packages.len());
 
     let client = NpmClient::new().with_progress(!config.no_progress);
-    let all_stats = fetch_packages_parallel(&client, packages, range).await;
+    let mut all_stats = fetch_packages_parallel(&client, packages, range).await;
 
     if all_stats.is_empty() {
         return Err(crate::error::NpmStatsError::NoDataAvailable("all packages".to_string()));
+    }
+
+    // Calculate MA if requested
+    if let Some(ref windows) = config.ma_windows {
+        for stats in &mut all_stats {
+            let ma_results = crate::analytics::calculate_moving_averages(&stats.daily_downloads, windows)?;
+            stats.moving_averages = Some(ma_results);
+        }
     }
 
     let output = match config.format {
@@ -136,6 +152,13 @@ async fn execute_compare(
 
 async fn execute_top(n: usize, range: DateRange, config: &OutputConfig) -> Result<()> {
     info!("Fetching top {} packages", n);
+
+    // Validate MA not used with Top
+    if config.ma_windows.is_some() {
+        return Err(crate::error::NpmStatsError::InvalidMovingAverage(
+            "Moving averages require daily data (not available for Top command)".to_string()
+        ));
+    }
 
     // Get top packages from npms.io
     let http_client = Client::builder()

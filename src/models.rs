@@ -14,6 +14,9 @@ pub struct DownloadStats {
     pub daily_downloads: Vec<DailyDownload>,
     /// When fetched from npm API.
     pub fetched_at: DateTime<Utc>,
+    /// Moving average results (if calculated).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub moving_averages: Option<Vec<MovingAverageResult>>,
 }
 
 /// A single day's download count.
@@ -22,6 +25,43 @@ pub struct DownloadStats {
 pub struct DailyDownload {
     pub date: NaiveDate,
     pub downloads: u64,
+}
+
+/// Moving average calculation result for one window size.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[allow(missing_docs)] // Fields are self-descriptive
+pub struct MovingAverageResult {
+    pub window: usize,
+    pub values: Vec<MovingAveragePoint>,
+}
+
+impl MovingAverageResult {
+    /// Get latest MA value (most recent date).
+    pub fn latest(&self) -> Option<f64> {
+        self.values.last().map(|p| p.value)
+    }
+
+    /// Calculate trend: percent change between latest MA and the MA value
+    /// `window` points earlier in the series.
+    pub fn trend_percent(&self) -> Option<f64> {
+        if self.values.len() < self.window {
+            return None;
+        }
+        let latest = self.values.last()?.value;
+        let n_ago = self.values[self.values.len() - self.window].value;
+        if n_ago == 0.0 {
+            return None;
+        }
+        Some(((latest - n_ago) / n_ago) * 100.0)
+    }
+}
+
+/// Single MA data point (truncated first n-1 days).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[allow(missing_docs)] // Fields are self-descriptive
+pub struct MovingAveragePoint {
+    pub date: NaiveDate,
+    pub value: f64,
 }
 
 /// A date range for querying npm download statistics.

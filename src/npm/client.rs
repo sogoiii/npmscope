@@ -186,6 +186,7 @@ impl NpmClient {
             total_downloads: total,
             daily_downloads: all_daily_downloads,
             fetched_at: Utc::now(),
+            moving_averages: None,
         })
     }
 }
@@ -248,6 +249,7 @@ fn convert_npm_response(response: NpmRangeResponse, range: DateRange) -> Downloa
         total_downloads,
         daily_downloads,
         fetched_at: Utc::now(),
+        moving_averages: None,
     }
 }
 

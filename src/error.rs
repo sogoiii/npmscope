@@ -47,6 +47,10 @@ pub enum NpmStatsError {
     /// Common for newly published or very old date ranges.
     #[error("No download data available for package '{0}' in the requested date range")]
     NoDataAvailable(String),
+
+    /// Invalid moving average configuration: window size out of range or exceeds data.
+    #[error("Invalid moving average configuration: {0}")]
+    InvalidMovingAverage(String),
 }
 
 impl NpmStatsError {
