@@ -1,9 +1,8 @@
 # npmscope
 
-<p align="center">
-  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-  <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.70%2B-blue.svg" alt="Rust 1.70+"></a>
-</p>
+[![CI](https://github.com/sogoiii/npmscope/actions/workflows/ci.yml/badge.svg)](https://github.com/sogoiii/npmscope/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Rust 1.70+](https://img.shields.io/badge/rust-1.70%2B-blue.svg)](https://www.rust-lang.org)
 
 > A fast, cross-platform CLI tool for querying npm package download statistics.
 
